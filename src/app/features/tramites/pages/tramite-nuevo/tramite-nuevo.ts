@@ -185,6 +185,8 @@ export class TramiteNuevo implements OnInit, OnDestroy {
   opcionesResponsables: OpcionCatalogo[] = [];
   /** Catálogo de etapas (`GET /catalogos/stages`). */
   etapasCatalogo: StageCatalogItem[] = [];
+  /** Documentos complementarios del catálogo, disponibles para cualquier trámite. */
+  complementariosCatalogo: AntecedenteCatalogo[] = [];
   tiposTramite: TipoTramite[] = [];
   tramitesEspecificos: TramiteEspecifico[] = [];
 
@@ -550,7 +552,7 @@ export class TramiteNuevo implements OnInit, OnDestroy {
     );
     this.antecedentesDisponibles = antecedentes;
     const complementarios = new Map<string, AntecedenteCatalogo>();
-    subtramites.flatMap((gestion) => gestion.complementarios ?? [])
+    [...this.complementariosCatalogo, ...subtramites.flatMap((gestion) => gestion.complementarios ?? [])]
       .forEach((item) => complementarios.set(item.id, item));
     this.tiposDocumentoComplementario = [...complementarios.values()]
       .map(({ id, name }) => ({ label: name, value: id }));
@@ -940,12 +942,16 @@ export class TramiteNuevo implements OnInit, OnDestroy {
 
     forkJoin({
       estaciones: this.catalogApi.catalogStations(),
-      tipos: this.catalogApi.managementTypes(),
+      // Tipos de trámite: tipos de gestión de nivel 1 requeridos.
+      tipos: this.catalogApi.tiposTramite(),
+      // Árbol completo para las gestiones (N2) y documentos (N3+) de cada tipo.
+      arbol: this.catalogApi.managementTypes(),
+      complementarios: this.catalogApi.documentosComplementarios(),
       responsables: this.identityApi.cachedUsers(),
       // Sin catálogo de etapas el trámite se crea igual; las etapas se editan después.
       etapas: this.catalogApi.stageCatalog().pipe(catchError(() => of([] as StageCatalogItem[]))),
     }).subscribe({
-      next: ({ estaciones, tipos, responsables, etapas }) => {
+      next: ({ estaciones, tipos, arbol, complementarios, responsables, etapas }) => {
         this.estacionesServicio = estaciones.map((estacion) => ({
           codigo: estacion.id,
           nombre: estacion.legalName,
@@ -960,7 +966,8 @@ export class TramiteNuevo implements OnInit, OnDestroy {
           value: user.id,
         }));
         this.etapasCatalogo = etapas;
-        this.tiposTramite = this.construirTiposTramite(tipos);
+        this.tiposTramite = this.construirTiposTramite(tipos, arbol);
+        this.complementariosCatalogo = complementarios.map((doc) => this.aCatalogo(doc, null));
         this.catalogosCargando = false;
         this.changeDetectorRef.markForCheck();
       },
@@ -975,50 +982,65 @@ export class TramiteNuevo implements OnInit, OnDestroy {
   }
 
   /**
-   * Convierte el catálogo jerárquico: N1 = tipo de trámite, N2 = gestión
-   * específica, N3+ = documentos (requeridos o complementarios).
+   * Arma cada tipo de trámite (N1 requerido, ya filtrado por el servicio) con
+   * sus gestiones específicas (N2) y documentos (N3+) tomados del árbol.
    */
-  private construirTiposTramite(nodos: ManagementTypeNode[]): TipoTramite[] {
-    const hijos = new Map<string, ManagementTypeNode[]>();
-    nodos.forEach((nodo) => {
-      if (!nodo.parentId) return;
-      hijos.set(nodo.parentId, [...(hijos.get(nodo.parentId) ?? []), nodo]);
-    });
-    const ordenar = (lista: ManagementTypeNode[]) =>
-      [...lista].sort((a, b) => a.name.localeCompare(b.name, "es-CL"));
-    const descendientes = (id: string, visitados = new Set<string>()): ManagementTypeNode[] =>
-      ordenar(hijos.get(id) ?? []).flatMap((hijo) => {
-        if (visitados.has(hijo.id)) return [];
-        visitados.add(hijo.id);
-        return [hijo, ...descendientes(hijo.id, visitados)];
-      });
-    const aCatalogo = (nodo: ManagementTypeNode, parentId: string | null): AntecedenteCatalogo => ({
-      id: nodo.id,
-      name: nodo.name,
-      level: `N${nodo.level}`,
-      parentBackgroundId: parentId,
-      required: nodo.required,
-    });
-
-    return ordenar(nodos.filter(({ level }) => level === 1)).map((tipo) => ({
+  private construirTiposTramite(tipos: ManagementTypeNode[], arbol: ManagementTypeNode[]): TipoTramite[] {
+    const hijos = this.agruparPorPadre(arbol);
+    return this.ordenarNodos(tipos).map((tipo) => ({
       id: tipo.id,
       nombre: tipo.name,
       segundoNivelLabel: "Gestión específica",
       requiereSeleccionSegundoNivelParaPrincipal: false,
-      tramitesEspecificos: ordenar((hijos.get(tipo.id) ?? []).filter(({ level }) => level === 2)).map((gestion) => {
-        const documentos = descendientes(gestion.id);
+      tramitesEspecificos: this.ordenarNodos((hijos.get(tipo.id) ?? []).filter(({ level }) => level === 2)).map((gestion) => {
+        const documentos = this.descendientes(gestion.id, hijos);
         return {
           id: gestion.id,
           nombre: gestion.name,
           level: "N2" as const,
           antecedentes: [
-            { ...aCatalogo(gestion, null), isSpecificManagement: true },
-            ...documentos.filter(({ required }) => required).map((doc) => aCatalogo(doc, doc.parentId)),
+            { ...this.aCatalogo(gestion, null), isSpecificManagement: true },
+            ...documentos.filter(({ required }) => required).map((doc) => this.aCatalogo(doc, doc.parentId)),
           ],
-          complementarios: documentos.filter(({ required }) => !required).map((doc) => aCatalogo(doc, doc.parentId)),
+          complementarios: documentos.filter(({ required }) => !required).map((doc) => this.aCatalogo(doc, doc.parentId)),
         };
       }),
     }));
+  }
+
+  private agruparPorPadre(nodos: ManagementTypeNode[]): Map<string, ManagementTypeNode[]> {
+    const hijos = new Map<string, ManagementTypeNode[]>();
+    nodos.forEach((nodo) => {
+      if (!nodo.parentId) return;
+      hijos.set(nodo.parentId, [...(hijos.get(nodo.parentId) ?? []), nodo]);
+    });
+    return hijos;
+  }
+
+  private ordenarNodos(lista: ManagementTypeNode[]): ManagementTypeNode[] {
+    return [...lista].sort((a, b) => a.name.localeCompare(b.name, "es-CL"));
+  }
+
+  private descendientes(
+    id: string,
+    hijos: Map<string, ManagementTypeNode[]>,
+    visitados = new Set<string>(),
+  ): ManagementTypeNode[] {
+    return this.ordenarNodos(hijos.get(id) ?? []).flatMap((hijo) => {
+      if (visitados.has(hijo.id)) return [];
+      visitados.add(hijo.id);
+      return [hijo, ...this.descendientes(hijo.id, hijos, visitados)];
+    });
+  }
+
+  private aCatalogo(nodo: ManagementTypeNode, parentId: string | null): AntecedenteCatalogo {
+    return {
+      id: nodo.id,
+      name: nodo.name,
+      level: `N${nodo.level}`,
+      parentBackgroundId: parentId,
+      required: nodo.required,
+    };
   }
 
   private iniciarRedireccionAutomatica(): void {

@@ -20,8 +20,10 @@ const tipos: ManagementTypeNode[] = [
   { id: "1", parentId: null, scopeId: "10", name: "Patente comercial", level: 1, required: true },
   { id: "2", parentId: "1", scopeId: null, name: "Solicitud de patente", level: 2, required: true },
   { id: "3", parentId: "2", scopeId: null, name: "Plano de planta", level: 3, required: true },
-  { id: "4", parentId: "2", scopeId: null, name: "Informe técnico", level: 3, required: false },
   { id: "5", parentId: "1", scopeId: null, name: "Renovación", level: 2, required: true },
+  // N1 no requerido: agrupa documentos complementarios; no es un tipo de trámite.
+  { id: "59", parentId: null, scopeId: "11", name: "Antecedentes Complementarios", level: 1, required: false },
+  { id: "61", parentId: "59", scopeId: null, name: "Informe de Bomberos", level: 3, required: false },
 ];
 
 const estaciones: CatalogStation[] = [
@@ -57,7 +59,10 @@ function crear(overrides: { management?: Record<string, unknown>; files?: Record
         provide: CatalogApiService,
         useValue: {
           catalogStations: () => of(estaciones),
+          // Simula el backend ya filtrado por los parámetros de cada consulta.
+          tiposTramite: vi.fn(() => of(tipos.filter(({ level, required }) => level === 1 && required))),
           managementTypes: () => of(tipos),
+          documentosComplementarios: vi.fn(() => of(tipos.filter(({ level, required }) => level === 3 && !required))),
           stageCatalog: () => of(etapas),
         },
       },
@@ -88,6 +93,9 @@ describe("TramiteNuevo con API", () => {
 
   it("arma los tipos desde el catálogo jerárquico y las estaciones sin nombre", () => {
     const { componente } = crear();
+    const catalogo = TestBed.inject(CatalogApiService) as unknown as Record<string, ReturnType<typeof vi.fn>>;
+    expect(catalogo["tiposTramite"]).toHaveBeenCalled();
+    expect(catalogo["documentosComplementarios"]).toHaveBeenCalled();
 
     expect(componente.catalogosCargando).toBe(false);
     expect(componente.tiposTramite).toHaveLength(1);
@@ -98,7 +106,16 @@ describe("TramiteNuevo con API", () => {
       { id: "2", level: "N2", parentBackgroundId: null },
       { id: "3", level: "N3", parentBackgroundId: "2" },
     ]);
-    expect(solicitud.complementarios?.map(({ name }) => name)).toEqual(["Informe técnico"]);
+    expect(componente.tiposTramite.map(({ nombre }) => nombre)).not.toContain("Antecedentes Complementarios");
+    expect(componente.complementariosCatalogo).toEqual([
+      { id: "61", name: "Informe de Bomberos", level: "N3", parentBackgroundId: null, required: false },
+    ]);
+
+    componente.onTipoTramiteChange("1");
+    componente.onModalidadChange("subtramite");
+    componente.onTramiteEspecificoChange("5");
+    // Los complementarios del catálogo se ofrecen para cualquier gestión.
+    expect(componente.tiposDocumentoComplementario).toEqual([{ label: "Informe de Bomberos", value: "61" }]);
     expect(componente.opcionesResponsables).toEqual([{ label: "Ana Pérez", value: "3" }]);
 
     componente.form.estacionServicio = "60123";
@@ -116,7 +133,9 @@ describe("TramiteNuevo con API", () => {
           provide: CatalogApiService,
           useValue: {
             catalogStations: () => throwError(() => new ApiClientError("No tienes permisos.", 403, "FORBIDDEN")),
+            tiposTramite: () => of([]),
             managementTypes: () => of([]),
+            documentosComplementarios: () => of([]),
             stageCatalog: () => of([]),
           },
         },
@@ -140,7 +159,7 @@ describe("TramiteNuevo con API", () => {
     componente.antecedentesSeleccionadosBorrador = ["2", "3"];
     componente.guardarSeleccionAntecedentes();
     componente.agregarAntecedenteComplementario();
-    componente.antecedentesComplementarios[0].backgroundId = "4";
+    componente.antecedentesComplementarios[0].backgroundId = "61";
     componente.etapasGestion[0].estado = "En curso";
     componente.etapasGestion[0].fechaEstimada = "20/10/2026";
     completarFormulario(componente);
@@ -159,7 +178,7 @@ describe("TramiteNuevo con API", () => {
       requesterName: "Jefatura de zona",
     });
     expect(management.createBackground.mock.calls.map(([id, body]) => [id, body.managementTypeId])).toEqual([
-      ["99", "1"], ["99", "2"], ["99", "3"], ["99", "4"],
+      ["99", "1"], ["99", "2"], ["99", "3"], ["99", "61"],
     ]);
     expect(management.createBackground).toHaveBeenCalledWith("99", { managementTypeId: "3", responsibleUserId: "3", status: "Pendiente" });
     expect(management.createStage).toHaveBeenCalledTimes(1);
