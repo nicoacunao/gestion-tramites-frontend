@@ -653,6 +653,33 @@ export class TramiteNuevo implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Actualiza el estado de una etapa. Si deja de estar completada, las etapas
+   * siguientes vuelven a "Pendiente" porque dependen de ella.
+   */
+  actualizarEstadoEtapa(indice: number, estado: string): void {
+    if (!this.puedeEditarEtapa(indice)) {
+      return;
+    }
+
+    this.etapasGestion[indice].estado = estado;
+
+    if (estado === "Completado") {
+      return;
+    }
+
+    this.etapasGestion.slice(indice + 1).forEach((etapa) => {
+      etapa.estado = "Pendiente";
+    });
+  }
+
+  /** Una etapa se habilita solo cuando la anterior está completada. */
+  puedeEditarEtapa(indice: number): boolean {
+    return (
+      indice === 0 || this.etapasGestion[indice - 1]?.estado === "Completado"
+    );
+  }
+
   private crearEtapa(stageId: string, etapa: string, porcentaje: number) {
     return {
       stageId,

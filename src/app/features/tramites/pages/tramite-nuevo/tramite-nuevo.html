@@ -477,7 +477,6 @@
               <td class="antecedente-column">
                 <div class="antecedente-name">
                   <strong>{{ item.antecedente }}</strong>
-                  <span>Obligatorio</span>
                 </div>
               </td>
 
@@ -772,9 +771,6 @@
             </p-popover>
           </div>
         </div>
-        <span *ngIf="configuracionLista" class="count-badge">
-          {{ etapasGestion.length }} etapas
-        </span>
       </div>
 
       <p *ngIf="!configuracionLista" class="empty-configuration">
@@ -804,7 +800,7 @@
           </ng-template>
 
           <ng-template #body let-item let-i="rowIndex">
-            <tr>
+            <tr [class.stage-row--disabled]="!puedeEditarEtapa(i)">
               <td class="hito-column">
                 <strong class="hito-name">{{ i + 1 }}. {{ item.etapa }}</strong>
               </td>
@@ -821,6 +817,8 @@
                   [inputId]="'estadoEtapa' + i"
                   [name]="'estadoEtapa' + i"
                   [(ngModel)]="item.estado"
+                  (ngModelChange)="actualizarEstadoEtapa(i, $event)"
+                  [disabled]="!puedeEditarEtapa(i)"
                   [options]="estadosEtapa"
                   appendTo="body"
                   styleClass="w-100"
@@ -834,6 +832,7 @@
                 <p-select
                   [inputId]="'responsableEtapa' + i"
                   [name]="'responsableEtapa' + i"
+                  [disabled]="!puedeEditarEtapa(i)"
                   [(ngModel)]="item.responsable"
                   [options]="opcionesResponsables"
                   optionLabel="label"
@@ -853,6 +852,7 @@
                 <p-datepicker
                   [inputId]="'fechaEstimadaEtapa' + i"
                   [name]="'fechaEstimadaEtapa' + i"
+                  [disabled]="!puedeEditarEtapa(i)"
                   [(ngModel)]="item.fechaEstimada"
                   dataType="string"
                   dateFormat="dd/mm/yy"
@@ -872,6 +872,7 @@
                 <p-datepicker
                   [inputId]="'fechaRealEtapa' + i"
                   [name]="'fechaRealEtapa' + i"
+                  [disabled]="!puedeEditarEtapa(i)"
                   [(ngModel)]="item.fechaReal"
                   dataType="string"
                   dateFormat="dd/mm/yy"
@@ -892,6 +893,7 @@
                   pTextarea
                   [id]="'observacionEtapa' + i"
                   [name]="'observacionEtapa' + i"
+                  [disabled]="!puedeEditarEtapa(i)"
                   [(ngModel)]="item.observacion"
                   placeholder="Agregar observación breve"
                   maxlength="300"
