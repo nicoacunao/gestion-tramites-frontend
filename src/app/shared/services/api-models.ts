@@ -59,7 +59,10 @@ export interface ManagementTypeNode {
   required: boolean;
 }
 
-/** Estación del catálogo (`Station`). */
+/**
+ * Estación del catálogo (`Station`). Es la respuesta de
+ * `GET /estaciones/items/{id}` y el cuerpo de `PUT /estaciones/items/{id}`.
+ */
 export interface CatalogStation {
   id: string;
   address: string;

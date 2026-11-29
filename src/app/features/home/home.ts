@@ -34,9 +34,10 @@ import { Subscription } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ConnectedUser, EditableUserProfile, UserSessionService } from "../../shared/services/user-session";
 import { ApiClientError } from "../../shared/services/api-base";
-import { ManagementContract, TrafficLight, BackendStation, BackendStationPage, ImportStationsResponse, StationImportRowError } from "../../shared/services/api-models";
+import { ManagementContract, TrafficLight, BackendStation, BackendStationPage, CatalogStation, ImportStationsResponse, StationImportRowError } from "../../shared/services/api-models";
 import { ManagementApiService } from "../../shared/services/management-api";
 import { StationApiService } from "../../shared/services/station-api";
+import { EstacionDetalle, severidadEstadoEstacion } from "../estacion-detalle/estacion-detalle";
 
 type QuickAccessId = "datos" | "estaciones" | "tareas" | "reporte";
 type TaskSeverity = "success" | "warn" | "danger";
@@ -109,6 +110,7 @@ interface ImportResult {
     CardModule,
     DataViewModule,
     DialogModule,
+    EstacionDetalle,
     FileUploadModule,
     InputTextModule,
     ReactiveFormsModule,
@@ -222,6 +224,9 @@ export class Home {
   private stationsFailedPage = 1;
   stationsLoading = true;
   stationsError = "";
+  /** Estación abierta en el modal de detalle. */
+  stationDetail: BackendStation | null = null;
+  stationDetailVisible = false;
   importDialogVisible = false;
   importState: ImportState = "idle";
   selectedImportFile: File | null = null;
@@ -606,9 +611,37 @@ export class Home {
     return Math.max(0, rows.length - IMPORT_ROWS_PREVIEW);
   }
 
-  stationStatusSeverity(status: string | null | undefined): "success" | "warn" | "secondary" {
-    const normalized = (status ?? "").toLowerCase();
-    return normalized === "no" ? "success" : normalized.includes("pendiente") ? "warn" : "secondary";
+  stationStatusSeverity(status: string | null | undefined) {
+    return severidadEstadoEstacion(status);
+  }
+
+  openStationDetail(station: BackendStation): void {
+    this.stationDetail = station;
+    this.stationDetailVisible = true;
+  }
+
+  /** Refleja en el listado (y en las páginas guardadas) la estación editada en el detalle. */
+  onStationUpdated(updated: CatalogStation): void {
+    const replace = (station: BackendStation): BackendStation =>
+      station.stationId !== updated.id
+        ? station
+        : {
+            ...station,
+            legalName: updated.legalName,
+            address: updated.address,
+            comuna: updated.commune,
+            zoneManager: updated.zoneManager ?? null,
+            commercialManager: updated.commercialManager ?? null,
+            companyRut: updated.companyRut ?? null,
+            legalRepresentative: updated.legalRepresentative ?? null,
+            legalRepresentativeRut: updated.legalRepresentativeRut ?? null,
+            estado: updated.estado,
+          };
+
+    this.stations = this.stations.map(replace);
+    this.stationPageCache.forEach((rows, page) => this.stationPageCache.set(page, rows.map(replace)));
+    this.stationDetail = this.stations.find((station) => station.stationId === updated.id) ?? this.stationDetail;
+    this.changeDetector.markForCheck();
   }
 
   /** `details.errors` de `INVALID_IMPORT_ROWS` (422): fila y motivo de cada rechazo. */

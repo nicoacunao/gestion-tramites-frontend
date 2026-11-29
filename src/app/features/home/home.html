@@ -411,7 +411,16 @@
               </ng-template>
               <ng-template #body let-station>
                 <tr>
-                  <td><strong class="station-id">{{ station.stationId }}</strong></td>
+                  <td>
+                    <button
+                      type="button"
+                      class="station-id-link"
+                      [attr.aria-label]="'Ver detalle de la estación ' + station.stationId"
+                      (click)="openStationDetail(station)"
+                    >
+                      {{ station.stationId }}
+                    </button>
+                  </td>
                   <td class="station-name">{{ station.legalName }}</td>
                   <td>{{ station.address }}</td>
                   <td>{{ station.comuna }}</td>
@@ -423,6 +432,11 @@
             </p-table>
           </div>
           }
+          <app-estacion-detalle
+            [resumen]="stationDetail"
+            [(visible)]="stationDetailVisible"
+            (estacionActualizada)="onStationUpdated($event)"
+          />
         </p-card>
         <p-dialog [(visible)]="importDialogVisible" [modal]="true" [draggable]="false" [resizable]="false" [closable]="importState !== 'importing'" [closeOnEscape]="importState !== 'importing'" [style]="{ width: 'min(560px, calc(100vw - 32px))' }" header="Importar estaciones" (onHide)="resetImport()">
           <div class="import-dialog-content">

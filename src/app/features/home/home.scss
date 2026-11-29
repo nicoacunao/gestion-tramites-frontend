@@ -833,9 +833,29 @@
     font-weight: 650;
   }
 
-  .station-id {
+  .station-id-link {
+    padding: 0;
+    border: 0;
+    background: none;
     color: #175b9f;
+    cursor: pointer;
+    font: inherit;
     font-size: 11px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: rgb(23 91 159 / 35%);
+    text-underline-offset: 3px;
+
+    &:hover {
+      color: #0f4479;
+      text-decoration-color: currentcolor;
+    }
+
+    &:focus-visible {
+      border-radius: 3px;
+      outline: 2px solid #175b9f;
+      outline-offset: 2px;
+    }
   }
 
   .p-tag {
