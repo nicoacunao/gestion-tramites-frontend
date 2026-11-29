@@ -14,31 +14,9 @@
   [styleClass]="cargando ? 'estacion-detail-dialog is-loading' : 'estacion-detail-dialog'"
 >
   <ng-template #header>
-    <div class="dialog-title">
-      <span class="dialog-title__icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M5 20.5V5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15"></path>
-          <path d="M3.5 20.5h13M8 8h4M15 9.5h1.5a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5"></path>
-        </svg>
-      </span>
-
-      <div class="dialog-title__content">
-        <span class="dialog-title__eyebrow">Detalle de la estación</span>
-        <div class="dialog-title__heading">
-          <h2>Estación {{ estacion?.id ?? resumen?.stationId }}</h2>
-          @if (estacion) {
-          <p-tag
-            [severity]="severidadEstado(estacion.estado)"
-            [rounded]="true"
-            [value]="estacion.estado || 'Sin estado'"
-          />
-          }
-        </div>
-        @if (estacion) {
-        <p class="dialog-title__description">{{ estacion.legalName }}</p>
-        }
-      </div>
-    </div>
+    <h2 class="dialog-title">
+      Detalle de la estación {{ estacion?.id ?? resumen?.stationId }}
+    </h2>
   </ng-template>
 
   @if (cargando) {
@@ -82,20 +60,29 @@
             </svg>
           </span>
           <h3 id="estacion-datos-title">Datos de la estación</h3>
+          <button
+            pButton
+            type="button"
+            class="section-info-button"
+            [text]="true"
+            [rounded]="true"
+            aria-label="Información sobre los datos de la estación"
+            aria-haspopup="dialog"
+            (click)="datosInfo.toggle($event)"
+          >
+            <svg data-p-icon="info-circle" aria-hidden="true"></svg>
+          </button>
+          <p-popover #datosInfo appendTo="body">
+            <div class="section-help-content">
+              <strong>Datos de la estación</strong>
+              <p>
+                Son de solo lectura y provienen de la base de estaciones. Para
+                cambiarlos, importa nuevamente el archivo de estaciones.
+              </p>
+            </div>
+          </p-popover>
         </div>
-        <span class="section-kicker">Información de origen</span>
       </header>
-
-      <div class="general-card__intro">
-        <p>Datos cargados desde la base de estaciones. Para cambiarlos, importa nuevamente el archivo.</p>
-        <span class="read-only-badge">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="5" y="10.5" width="14" height="10" rx="2"></rect>
-            <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"></path>
-          </svg>
-          Solo lectura
-        </span>
-      </div>
 
       <dl class="general-grid">
         <div class="general-item general-item--featured">
@@ -139,109 +126,70 @@
             </svg>
           </span>
           <h3 id="estacion-gestion-title">Gestión de la estación</h3>
+          <button
+            pButton
+            type="button"
+            class="section-info-button"
+            [text]="true"
+            [rounded]="true"
+            aria-label="Información sobre la gestión de la estación"
+            aria-haspopup="dialog"
+            (click)="gestionInfo.toggle($event)"
+          >
+            <svg data-p-icon="info-circle" aria-hidden="true"></svg>
+          </button>
+          <p-popover #gestionInfo appendTo="body">
+            <div class="section-help-content">
+              <strong>Gestión de la estación</strong>
+              <p>
+                Puedes actualizar el estado, el jefe de zona y el jefe
+                comercial. Los cambios se aplican al presionar «Guardar cambios».
+              </p>
+            </div>
+          </p-popover>
         </div>
-        <span class="section-kicker">Datos editables</span>
       </header>
 
-      <div class="general-card__intro">
-        <p>
-          @if (editando) {
-          Modifica los datos y presiona «Guardar cambios» al final del detalle.
-          } @else {
-          Puedes actualizar el estado, el jefe de zona y el jefe comercial.
-          }
-        </p>
-
-        @if (editando) {
-        <button pButton type="button" severity="secondary" [outlined]="true" size="small"
-          [disabled]="guardando" (click)="cancelarEdicion()">
-          Descartar edición
-        </button>
-        } @else {
-        <button pButton type="button" severity="secondary" [outlined]="true" size="small"
-          [disabled]="!puedeEditar" (click)="iniciarEdicion()">
-          Editar datos
-        </button>
-        }
+      <div class="general-grid general-grid--three">
+        <div class="general-item">
+          <label class="general-item__label" for="estacion-estado">Estado</label>
+          <p-select
+            inputId="estacion-estado"
+            name="estacionEstado"
+            [(ngModel)]="edicion.estado"
+            [options]="opcionesEstado"
+            [disabled]="guardando"
+            appendTo="body"
+            styleClass="general-edit-control"
+          />
+        </div>
+        <div class="general-item">
+          <label class="general-item__label" for="estacion-jefe-zona">Jefe de zona</label>
+          <input
+            pInputText
+            id="estacion-jefe-zona"
+            name="estacionJefeZona"
+            [(ngModel)]="edicion.zoneManager"
+            [maxlength]="maximoNombreJefe"
+            [disabled]="guardando"
+            placeholder="Sin asignar"
+            class="general-edit-control"
+          />
+        </div>
+        <div class="general-item">
+          <label class="general-item__label" for="estacion-jefe-comercial">Jefe comercial</label>
+          <input
+            pInputText
+            id="estacion-jefe-comercial"
+            name="estacionJefeComercial"
+            [(ngModel)]="edicion.commercialManager"
+            [maxlength]="maximoNombreJefe"
+            [disabled]="guardando"
+            placeholder="Sin asignar"
+            class="general-edit-control"
+          />
+        </div>
       </div>
-
-      <dl class="general-grid general-grid--three">
-        <div class="general-item">
-          <dt>
-            @if (editando) {
-            <label for="estacion-estado">Estado</label>
-            } @else {
-            Estado
-            }
-          </dt>
-          <dd>
-            @if (editando) {
-            <p-select
-              inputId="estacion-estado"
-              name="estacionEstado"
-              [(ngModel)]="edicion.estado"
-              [options]="opcionesEstado"
-              appendTo="body"
-              styleClass="general-edit-control"
-            />
-            } @else {
-            <p-tag
-              [severity]="severidadEstado(estacion.estado)"
-              [rounded]="true"
-              [value]="estacion.estado || 'Sin estado'"
-            />
-            }
-          </dd>
-        </div>
-        <div class="general-item">
-          <dt>
-            @if (editando) {
-            <label for="estacion-jefe-zona">Jefe de zona</label>
-            } @else {
-            Jefe de zona
-            }
-          </dt>
-          <dd>
-            @if (editando) {
-            <input
-              pInputText
-              id="estacion-jefe-zona"
-              name="estacionJefeZona"
-              [(ngModel)]="edicion.zoneManager"
-              [maxlength]="maximoNombreJefe"
-              placeholder="Nombre del jefe de zona"
-              class="general-edit-control"
-            />
-            } @else {
-            {{ estacion.zoneManager || "Sin asignar" }}
-            }
-          </dd>
-        </div>
-        <div class="general-item">
-          <dt>
-            @if (editando) {
-            <label for="estacion-jefe-comercial">Jefe comercial</label>
-            } @else {
-            Jefe comercial
-            }
-          </dt>
-          <dd>
-            @if (editando) {
-            <input
-              pInputText
-              id="estacion-jefe-comercial"
-              name="estacionJefeComercial"
-              [(ngModel)]="edicion.commercialManager"
-              [maxlength]="maximoNombreJefe"
-              placeholder="Nombre del jefe comercial"
-              class="general-edit-control"
-            />
-            } @else {
-            {{ estacion.commercialManager || "Sin asignar" }}
-            }
-          </dd>
-        </div>
-      </dl>
     </section>
   </article>
   } @else if (!cargando) {
@@ -258,18 +206,17 @@
     @if (errorGuardado) {
     <p class="detail-save-error" role="alert">{{ errorGuardado }}</p>
     }
-    @if (editando) {
-    <button pButton type="button" [disabled]="guardando" (click)="guardarCambios()">
+    <button pButton type="button" severity="secondary" [outlined]="true"
+      [disabled]="guardando" (click)="actualizarVisibilidad(false)">
+      Cerrar
+    </button>
+    @if (estacion) {
+    <button pButton type="button" [disabled]="!puedeGuardar" (click)="guardarCambios()">
       @if (guardando) {
       Guardando…
       } @else {
       Guardar cambios
       }
-    </button>
-    } @else {
-    <button pButton type="button" severity="secondary" [outlined]="true"
-      (click)="actualizarVisibilidad(false)">
-      Cerrar
     </button>
     }
   </ng-template>

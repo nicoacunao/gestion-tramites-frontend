@@ -11,10 +11,11 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
 import { ButtonDirective } from "primeng/button";
 import { DialogModule } from "primeng/dialog";
+import { InfoCircleIcon } from "primeng/icons/infocircle";
 import { InputTextModule } from "primeng/inputtext";
+import { PopoverModule } from "primeng/popover";
 import { ProgressSpinnerModule } from "primeng/progressspinner";
 import { SelectModule } from "primeng/select";
-import { TagModule } from "primeng/tag";
 import { Subscription, finalize } from "rxjs";
 import { mensajeDeError } from "../../shared/services/api-base";
 import { BackendStation, CatalogStation } from "../../shared/services/api-models";
@@ -66,10 +67,11 @@ function desdeResumen(resumen: BackendStation): CatalogStation {
     ButtonDirective,
     DialogModule,
     FormsModule,
+    InfoCircleIcon,
     InputTextModule,
+    PopoverModule,
     ProgressSpinnerModule,
     SelectModule,
-    TagModule,
   ],
   templateUrl: "./estacion-detalle.html",
   styleUrl: "./estacion-detalle.scss",
@@ -88,7 +90,6 @@ export class EstacionDetalle {
   estacion: CatalogStation | null = null;
   cargando = false;
   errorCarga = "";
-  editando = false;
   guardando = false;
   errorGuardado = "";
   edicion: EdicionEstacion = { zoneManager: "", commercialManager: "", estado: "" };
@@ -135,12 +136,19 @@ export class EstacionDetalle {
     return actual && !opciones.includes(actual) ? [...opciones, actual] : opciones;
   }
 
-  get puedeEditar(): boolean {
-    return Boolean(this.estacion) && !this.cargando && !this.errorCarga && !this.guardando;
+  /** `true` si los campos editables difieren de la estación cargada. */
+  get hayCambios(): boolean {
+    if (!this.estacion) return false;
+
+    return (
+      this.edicion.estado.trim() !== this.estacion.estado
+      || this.edicion.zoneManager.trim() !== (this.estacion.zoneManager ?? "")
+      || this.edicion.commercialManager.trim() !== (this.estacion.commercialManager ?? "")
+    );
   }
 
-  severidadEstado(estado: string | null | undefined) {
-    return severidadEstadoEstacion(estado);
+  get puedeGuardar(): boolean {
+    return this.hayCambios && !this.cargando && !this.errorCarga && !this.guardando;
   }
 
   actualizarVisibilidad(visible: boolean): void {
@@ -149,32 +157,12 @@ export class EstacionDetalle {
     this._visible = visible;
     if (!visible) {
       this.solicitudDetalle?.unsubscribe();
-      this.editando = false;
     }
     this.visibleChange.emit(visible);
   }
 
-  iniciarEdicion(): void {
-    if (!this.estacion || !this.puedeEditar) return;
-
-    this.edicion = {
-      zoneManager: this.estacion.zoneManager ?? "",
-      commercialManager: this.estacion.commercialManager ?? "",
-      estado: this.estacion.estado,
-    };
-    this.errorGuardado = "";
-    this.editando = true;
-  }
-
-  cancelarEdicion(): void {
-    if (this.guardando) return;
-
-    this.editando = false;
-    this.errorGuardado = "";
-  }
-
   guardarCambios(): void {
-    if (!this.estacion || !this.editando || this.guardando) return;
+    if (!this.estacion || !this.puedeGuardar) return;
 
     const estado = this.edicion.estado.trim();
     if (!estado) {
@@ -199,8 +187,7 @@ export class EstacionDetalle {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (guardada) => {
-        this.estacion = guardada;
-        this.editando = false;
+        this.establecerEstacion(guardada);
         this.estacionActualizada.emit(guardada);
       },
       error: (error: unknown) => {
@@ -218,11 +205,20 @@ export class EstacionDetalle {
 
   private reiniciar(): void {
     this.solicitudDetalle?.unsubscribe();
-    this.estacion = this._resumen ? desdeResumen(this._resumen) : null;
+    this.establecerEstacion(this._resumen ? desdeResumen(this._resumen) : null);
     this.cargando = false;
     this.errorCarga = "";
-    this.editando = false;
     this.errorGuardado = "";
+  }
+
+  /** Muestra una estación y deja los campos editables con sus valores actuales. */
+  private establecerEstacion(estacion: CatalogStation | null): void {
+    this.estacion = estacion;
+    this.edicion = {
+      zoneManager: estacion?.zoneManager ?? "",
+      commercialManager: estacion?.commercialManager ?? "",
+      estado: estacion?.estado ?? "",
+    };
   }
 
   private cargarSiCorresponde(): void {
@@ -240,7 +236,7 @@ export class EstacionDetalle {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (estacion) => {
-        this.estacion = estacion;
+        this.establecerEstacion(estacion);
       },
       error: (error: unknown) => {
         this.errorCarga = mensajeDeError(

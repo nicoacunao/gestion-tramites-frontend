@@ -13,70 +13,12 @@
 }
 
 .dialog-title {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 12px;
-}
-
-.dialog-title__icon {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid #cfe0f2;
-  border-radius: 11px;
-  background: #edf5ff;
-  color: #1b5da3;
-
-  svg {
-    width: 23px;
-    height: 23px;
-    stroke: currentcolor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.7;
-  }
-}
-
-.dialog-title__content {
-  min-width: 0;
-}
-
-.dialog-title__eyebrow,
-.section-kicker {
-  display: block;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.dialog-title__heading {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-
-  h2 {
-    margin: 1px 0 0;
-    color: var(--detail-ink);
-    font-size: 25px;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
-  }
-}
-
-.dialog-title__description {
-  max-width: 720px;
-  margin: 4px 0 0;
-  overflow: hidden;
-  color: #5e6d80;
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin: 0;
+  color: var(--detail-ink);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .detail-content {
@@ -151,13 +93,6 @@
     letter-spacing: 0.035em;
     text-transform: uppercase;
   }
-
-  .section-kicker {
-    flex: 0 0 auto;
-    color: rgb(255 255 255 / 72%);
-    font-size: 11px;
-    letter-spacing: 0.035em;
-  }
 }
 
 .general-card__title {
@@ -181,44 +116,39 @@
   }
 }
 
-.general-card__intro {
-  display: flex;
-  padding: 12px 14px;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--detail-border);
-  background: var(--detail-soft);
-  gap: 18px;
+.section-info-button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: rgb(255 255 255 / 80%);
 
-  p {
-    margin: 0;
-    color: var(--detail-muted);
-    font-size: 13px;
-    line-height: 1.4;
+  &:hover,
+  &:focus-visible {
+    background: rgb(255 255 255 / 14%) !important;
+    color: #fff;
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
   }
 }
 
-.read-only-badge {
-  display: inline-flex;
-  min-height: 27px;
-  padding: 0 9px;
-  flex: 0 0 auto;
-  align-items: center;
-  border: 1px solid #d5dee9;
-  border-radius: 999px;
-  background: #fff;
-  color: #526277;
-  font-size: 12px;
-  font-weight: 700;
-  gap: 6px;
+.section-help-content {
+  max-width: 320px;
 
-  svg {
-    width: 14px;
-    height: 14px;
-    stroke: currentcolor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.8;
+  strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #1f2937;
+    font-size: 14px;
+  }
+
+  p {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
   }
 }
 
@@ -240,19 +170,15 @@
   padding: 12px 14px;
   background: #fff;
 
-  dt {
+  dt,
+  .general-item__label {
+    display: block;
     margin-bottom: 4px;
     color: #6e7d8d;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.045em;
     text-transform: uppercase;
-
-    label {
-      margin: 0;
-      font: inherit;
-      letter-spacing: inherit;
-    }
   }
 
   dd {
@@ -356,10 +282,6 @@
     font-size: 14px;
   }
 
-  .p-tag {
-    font-size: 13px;
-  }
-
   .p-dialog-header {
     padding: 14px 18px;
     border-bottom: 1px solid var(--detail-border);
@@ -381,6 +303,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
+    gap: 8px;
     padding: 12px 20px;
     border-top: 1px solid var(--detail-border);
     background: #fff;
@@ -395,27 +318,14 @@
 }
 
 @media (max-width: 640px) {
-  .dialog-title__icon,
-  .dialog-title__description {
-    display: none;
-  }
-
-  .dialog-title__heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 6px;
-
-    h2 {
-      font-size: 21px;
-    }
+  .dialog-title {
+    font-size: 18px;
   }
 
   .detail-content {
     padding: 14px;
   }
 
-  .general-card__header,
-  .general-card__intro,
   .detail-alert {
     align-items: flex-start;
     flex-direction: column;
