@@ -28,3 +28,6 @@ yarn-error.log*
 
 # macOS
 .DS_Store
+# Claude Code (configuración local)
+/.claude/launch.json
+/.claude/settings.local.json
