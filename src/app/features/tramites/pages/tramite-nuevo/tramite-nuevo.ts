@@ -28,7 +28,6 @@ import { TextareaModule } from "primeng/textarea";
 import { TooltipModule } from "primeng/tooltip";
 import { TrashIcon } from "primeng/icons/trash";
 import { catchError, forkJoin, from, map, mergeMap, Observable, of, switchMap, toArray } from "rxjs";
-import { Breadcrumbs } from "../../../../shared/components/breadcrumbs/breadcrumbs";
 import {
   ESTADOS_ANTECEDENTE,
   ESTADOS_ETAPA,
@@ -121,7 +120,6 @@ type ModalidadCreacion = "principal" | "subtramite";
   selector: "app-tramite-nuevo",
   standalone: true,
   imports: [
-    Breadcrumbs,
     ButtonDirective,
     CheckIcon,
     CheckboxModule,
@@ -158,10 +156,6 @@ export class TramiteNuevo implements OnInit, OnDestroy {
   private temporizadorRedireccion?: ReturnType<typeof setInterval>;
 
   readonly segundosRedireccion = 6;
-  readonly breadcrumbs = [
-    { label: "Todas las gestiones", route: "/todas-las-gestiones" },
-    { label: "Nuevo Trámite" },
-  ];
   readonly modalidadesCreacion = [
     {
       label: "Trámite completo",

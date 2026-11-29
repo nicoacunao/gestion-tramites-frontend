@@ -1,7 +1,8 @@
 <section class="creation-page">
-  <div class="mb-4">
-    <app-breadcrumbs [items]="breadcrumbs"></app-breadcrumbs>
-  </div>
+  <header class="page-heading">
+    <h1 id="ingreso-proyecto-title">Ingreso proyecto</h1>
+    <p>Registra un nuevo trámite completando la configuración y sus datos generales.</p>
+  </header>
 
   <form class="creation-form">
       @if (catalogosError) {
@@ -86,7 +87,11 @@
           [options]="tiposTramite"
           optionLabel="nombre"
           optionValue="id"
-          placeholder="Seleccione un tipo de trámite"
+          [placeholder]="
+            catalogosCargando
+              ? 'Cargando tipos de trámite…'
+              : 'Seleccione un tipo de trámite'
+          "
           [loading]="catalogosCargando"
           [disabled]="catalogosCargando"
           [filter]="true"
@@ -94,22 +99,13 @@
           filterPlaceholder="Buscar tipo de trámite"
           [showClear]="!!form.tipoTramite"
           styleClass="w-100"
+          [class.is-loading]="catalogosCargando"
+          [attr.aria-busy]="catalogosCargando"
           (ngModelChange)="onTipoTramiteChange($event)"
         />
-        <small
-          *ngIf="catalogosCargando"
-          class="catalog-loading-hint"
-          role="status"
-          aria-live="polite"
-        >
-          <p-progressspinner
-            strokeWidth="7"
-            fill="transparent"
-            animationDuration="1s"
-            ariaLabel="Cargando catálogo"
-          />
-          Estamos cargando los tipos de trámite y sus antecedentes disponibles.
-        </small>
+        <span class="visually-hidden" role="status" aria-live="polite">
+          {{ catalogosCargando ? "Cargando tipos de trámite y antecedentes disponibles." : "" }}
+        </span>
       </div>
 
       <ng-container *ngIf="tipoSeleccionado as tipo">
@@ -220,16 +216,6 @@
               <strong>{{ antecedentesDisponibles.length }}</strong>
               antecedentes disponibles
             </span>
-            <span>
-              <strong>{{ etapasGestion.length }}</strong>
-              etapas estándar
-            </span>
-          </div>
-
-          <div *ngIf="gestionEspecificaSeleccionada" class="hierarchy-summary" role="status">
-            <span class="antecedente-level antecedente-level--parent">{{ gestionEspecificaSeleccionada.level }}</span>
-            <strong>{{ gestionEspecificaSeleccionada.nombre }}</strong>
-            <span>→ antecedentes asociados</span>
           </div>
 
           <p *ngIf="!modalidadCreacion" class="configuration-pending">
