@@ -54,9 +54,9 @@ import {
 } from "../../shared/services/api-models";
 import { FILE_MAX_BYTES, FilesApiService, nombreDeArchivo } from "../../shared/services/files-api";
 import { fechaIsoAVista, fechaVistaAIso, gestionATramite } from "../../shared/services/management-presentation";
-import { mensajeDeError } from "../../shared/services/api-base";
+import { ApiClientError, mensajeDeError } from "../../shared/services/api-base";
 import { BitacoraApiService, LOG_COMMENT_MAX, LOG_TITLE_MAX } from "../../shared/services/bitacora-api";
-import { CatalogApiService } from "../../shared/services/catalog-api";
+import { CatalogApiService, opcionesJefatura, PersonaJefatura } from "../../shared/services/catalog-api";
 import { IdentityApiService } from "../../shared/services/identity-api";
 import { aManagementWrite, ManagementApiService } from "../../shared/services/management-api";
 
@@ -64,15 +64,13 @@ import { aManagementWrite, ManagementApiService } from "../../shared/services/ma
 const PRIORIDADES: readonly ManagementPriority[] = ["Alta", "Media", "Baja"];
 /** Estados que exigen archivo asociado en antecedentes N2+. */
 const ESTADOS_RECIBIDO = ["Recibido", "Recibido conforme"];
-/** Máximo de `requesterName` en `ManagementWrite`. */
-const SOLICITANTE_MAX = 150;
-
 /** Datos generales editables (`ManagementWrite`). Las fechas en `DD-MM-YYYY`. */
 export interface CabeceraEditable {
   estado: string;
   prioridad: string;
   responsableId: string;
-  solicitante: string;
+  /** ID de la persona solicitante (rol `JEFE ZONA`), enviado como `requesterPersonId`. */
+  solicitanteId: string;
   fechaApertura: string;
   fechaEstimada: string;
 }
@@ -228,7 +226,11 @@ export class TramiteDetalle {
   opcionesResponsables: OpcionResponsable[] = [];
   readonly estadosTramite = [...MANAGEMENT_STATUSES];
   readonly prioridades = [...PRIORIDADES];
-  readonly solicitanteMax = SOLICITANTE_MAX;
+  /** Jefes de zona de las estaciones (`CatalogApiService.jefaturas`). */
+  private jefesZona: PersonaJefatura[] = [];
+  /** Opciones del solicitante: jefes de zona y, si no está entre ellos, el solicitante actual. */
+  opcionesSolicitante: PersonaJefatura[] = [];
+  errorSolicitantes = "";
   editandoCabecera = false;
   cabecera: CabeceraEditable = this.cabeceraVacia();
   erroresCabecera: ErroresCabecera = {};
@@ -589,6 +591,7 @@ export class TramiteDetalle {
       },
       error: () => this.agregarErrorCarga("No fue posible cargar la lista de responsables."),
     });
+    this.cargarSolicitantes();
     this.managementApi.backgrounds(apiId).pipe(finalize(() => this.finalizarCargaDetalle())).subscribe({
       next: (items) => this.aplicarAntecedentesBackend(items),
       error: (error: unknown) => this.agregarErrorCarga(mensajeDeError(error, "No fue posible cargar los antecedentes.")),
@@ -604,6 +607,36 @@ export class TramiteDetalle {
       error: (error: unknown) => this.agregarErrorCarga(mensajeDeError(error, "No fue posible cargar las etapas.")),
     });
     // La bitácora la carga `BitacoraPanel` con el id de la gestión.
+  }
+
+  /**
+   * Jefes de zona para el solicitante. Se cargan aparte: si fallan (por
+   * ejemplo, 403 sin rol de indagación) el detalle se usa igual y solo se
+   * ofrece el solicitante actual.
+   */
+  private cargarSolicitantes(): void {
+    this.errorSolicitantes = "";
+    this.catalogApi?.jefaturas().subscribe({
+      next: ({ jefesZona }) => {
+        this.jefesZona = jefesZona;
+        this.actualizarOpcionesSolicitante();
+        this.changeDetectorRef?.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.errorSolicitantes = error instanceof ApiClientError && error.status === 403
+          ? "No tienes permisos para consultar la lista de jefes de zona; solo puedes mantener el solicitante actual."
+          : mensajeDeError(error, "No fue posible cargar la lista de jefes de zona.");
+        this.changeDetectorRef?.markForCheck();
+      },
+    });
+  }
+
+  private actualizarOpcionesSolicitante(): void {
+    this.opcionesSolicitante = opcionesJefatura(
+      this.jefesZona,
+      this.tramite?.solicitantePersonaId,
+      this.tramite?.solicitanteCopec,
+    );
   }
 
   private agregarErrorCarga(mensaje: string): void {
@@ -625,10 +658,11 @@ export class TramiteDetalle {
       estado: this.tramite.estado,
       prioridad: this.tramite.prioridad,
       responsableId: this.tramite.responsableUserId ?? "",
-      solicitante: this.tramite.solicitanteCopec,
+      solicitanteId: this.tramite.solicitantePersonaId ?? "",
       fechaApertura: this.fechaEditable(this.tramite.fechaApertura),
       fechaEstimada: this.fechaEditable(this.tramite.fechaEstimadaTermino),
     };
+    this.actualizarOpcionesSolicitante();
     this.erroresCabecera = {};
     this.editandoCabecera = true;
   }
@@ -660,11 +694,8 @@ export class TramiteDetalle {
     if (!/^[1-9]\d*$/.test(c.responsableId)) {
       errores.responsableId = "Selecciona un responsable.";
     }
-    const solicitante = c.solicitante.trim();
-    if (!solicitante) {
-      errores.solicitante = "Ingresa el solicitante.";
-    } else if (solicitante.length > SOLICITANTE_MAX) {
-      errores.solicitante = `El solicitante no puede superar los ${SOLICITANTE_MAX} caracteres.`;
+    if (!this.opcionesSolicitante.some(({ id }) => id === c.solicitanteId)) {
+      errores.solicitanteId = "Selecciona el solicitante (jefe de zona).";
     }
     const apertura = this.fechaParaApi(c.fechaApertura);
     const estimada = this.fechaParaApi(c.fechaEstimada);
@@ -697,6 +728,15 @@ export class TramiteDetalle {
       this.tramitesMock.guardar(tramiteActualizado);
       this.tramite = tramiteActualizado;
       this.actualizarVisibilidad(false);
+      return;
+    }
+
+    // El backend exige `requesterPersonId` en cada PUT de la gestión. Si una
+    // gestión antigua no lo tiene, se pide elegirlo antes de enviar nada.
+    if (!this.editandoCabecera && !this.tramite.solicitantePersonaId) {
+      this.iniciarEdicionCabecera();
+      this.erroresCabecera = { solicitanteId: "Selecciona el solicitante (jefe de zona)." };
+      this.errorGuardado = "Esta gestión no tiene solicitante asignado. Selecciónalo en los datos generales antes de guardar.";
       return;
     }
 
@@ -739,7 +779,8 @@ export class TramiteDetalle {
     // y, si se editaron, los datos generales.
     const cabecera = api.management(apiId).pipe(
       switchMap((management) => api.updateManagement(apiId, {
-        ...aManagementWrite(management),
+        // El solicitante editado reemplaza al guardado (que puede faltar en gestiones antiguas).
+        ...aManagementWrite({ ...management, requesterPersonId: edicion.requesterPersonId ?? management.requesterPersonId }),
         ...edicion,
         lastReviewedOn: this.fechaRevisionParaApi(fechaRevision),
       })),
@@ -781,6 +822,7 @@ export class TramiteDetalle {
       status: c.estado as ManagementStatus,
       priority: c.prioridad as ManagementPriority,
       responsibleUserId: c.responsableId,
+      requesterPersonId: c.solicitanteId,
       // Validada antes de llegar aquí; si faltara, se conserva la del backend.
       ...(apertura ? { openedOn: apertura } : {}),
       estimatedCompletionOn: this.fechaParaApi(c.fechaEstimada),
@@ -788,7 +830,7 @@ export class TramiteDetalle {
   }
 
   private cabeceraVacia(): CabeceraEditable {
-    return { estado: "", prioridad: "", responsableId: "", solicitante: "", fechaApertura: "", fechaEstimada: "" };
+    return { estado: "", prioridad: "", responsableId: "", solicitanteId: "", fechaApertura: "", fechaEstimada: "" };
   }
 
   /** Las fechas de vista pueden traer textos como "Sin especificar". */
@@ -1063,6 +1105,8 @@ export class TramiteDetalle {
       !this.managementApi ||
       !this.tramite?.apiId ||
       !this.tramite.fechaUltimaRevision ||
+      // Sin solicitante por ID el backend rechazaría el PUT; se registra al asignarlo.
+      !this.tramite.solicitantePersonaId ||
       this.ultimaRevisionEnviada === this.tramite.fechaUltimaRevision
     ) {
       return;

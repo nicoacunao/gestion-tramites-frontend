@@ -60,6 +60,19 @@ export interface ManagementTypeFilters {
   required?: boolean;
 }
 
+/**
+ * Opciones de una jefatura: las personas de la lista y, si no está en ella,
+ * la persona asignada actualmente, para no perderla al editar.
+ */
+export function opcionesJefatura(
+  personas: readonly PersonaJefatura[],
+  actualId: string | null | undefined,
+  actualNombre: string | null | undefined,
+): PersonaJefatura[] {
+  if (!actualId || personas.some(({ id }) => id === actualId)) return [...personas];
+  return [{ id: actualId, nombre: actualNombre?.trim() || `Persona ${actualId}` }, ...personas];
+}
+
 @Injectable({ providedIn: "root" })
 export class CatalogApiService extends ApiBaseService {
   catalogStations() {

@@ -232,17 +232,23 @@
           <dt>Solicitante Copec</dt>
           <dd>
           @if (editandoCabecera) {
-          <input pInputText id="cabecera-solicitante" name="cabeceraSolicitante"
-            [(ngModel)]="cabecera.solicitante" (ngModelChange)="limpiarErrorCabecera('solicitante')"
-            [maxlength]="solicitanteMax" required class="general-edit-control"
-            aria-label="Solicitante Copec"
-            [attr.aria-invalid]="!!erroresCabecera.solicitante"
-            [attr.aria-describedby]="erroresCabecera.solicitante ? 'cabecera-solicitante-error' : null" />
-          @if (erroresCabecera.solicitante) {
-          <small id="cabecera-solicitante-error" class="general-edit-error" role="alert">{{ erroresCabecera.solicitante }}</small>
+          <p-select inputId="cabecera-solicitante" name="cabeceraSolicitante"
+            [(ngModel)]="cabecera.solicitanteId" (ngModelChange)="limpiarErrorCabecera('solicitanteId')"
+            [options]="opcionesSolicitante" optionLabel="nombre" optionValue="id"
+            [filter]="true" filterBy="nombre" placeholder="Seleccione el jefe de zona"
+            emptyMessage="No hay jefes de zona disponibles" emptyFilterMessage="Sin coincidencias"
+            appendTo="body" styleClass="general-edit-control"
+            [ariaLabel]="'Solicitante Copec'" [invalid]="!!erroresCabecera.solicitanteId" />
+          @if (erroresCabecera.solicitanteId) {
+          <small class="general-edit-error" role="alert">{{ erroresCabecera.solicitanteId }}</small>
+          } @else if (errorSolicitantes) {
+          <small class="general-edit-error" role="status">{{ errorSolicitantes }}</small>
           }
           } @else {
-          {{ tramite.solicitanteCopec }}
+          {{ tramite.solicitanteCopec || "Sin solicitante" }}
+          @if (!tramite.solicitantePersonaId && tramite.apiId) {
+          <small class="general-edit-error">Sin solicitante asignado; selecciónalo al editar los datos generales.</small>
+          }
           }
           </dd>
         </div>

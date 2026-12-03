@@ -1,4 +1,4 @@
-import { of, throwError } from "rxjs";
+import { Observable, of, throwError } from "rxjs";
 import { ApiClientError } from "../../shared/services/api-base";
 import {
   BackendBackground,
@@ -7,7 +7,7 @@ import {
   ManagementContract,
   StageCatalogItem,
 } from "../../shared/services/api-models";
-import { CatalogApiService } from "../../shared/services/catalog-api";
+import { CatalogApiService, JefaturasEstaciones } from "../../shared/services/catalog-api";
 import { FilesApiService } from "../../shared/services/files-api";
 import { IdentityApiService } from "../../shared/services/identity-api";
 import { ManagementApiService } from "../../shared/services/management-api";
@@ -72,7 +72,16 @@ const etapas: BackendStage[] = [
   },
 ];
 
-function crear(extra: { files?: Partial<FilesApiService>; management?: Partial<ManagementApiService> } = {}) {
+const jefaturas: JefaturasEstaciones = {
+  jefesZona: [{ id: "8", nombre: "Ana Pérez" }, { id: "12", nombre: "Rosa Díaz" }],
+  jefesComerciales: [],
+};
+
+function crear(extra: {
+  files?: Partial<FilesApiService>;
+  management?: Partial<ManagementApiService>;
+  jefaturas?: () => Observable<JefaturasEstaciones>;
+} = {}) {
   const management = {
     management: vi.fn(() => of(gestion)),
     backgrounds: vi.fn(() => of(antecedentes)),
@@ -91,7 +100,7 @@ function crear(extra: { files?: Partial<FilesApiService>; management?: Partial<M
     management as unknown as ManagementApiService,
     { cachedUsers: () => of(usuarios) } as unknown as IdentityApiService,
     null,
-    { stageCatalog: () => of(catalogo) } as unknown as CatalogApiService,
+    { stageCatalog: () => of(catalogo), jefaturas: extra.jefaturas ?? (() => of(jefaturas)) } as unknown as CatalogApiService,
     null,
     (extra.files ?? null) as FilesApiService | null,
   );
@@ -254,7 +263,7 @@ describe("TramiteDetalle con API", () => {
         estado: "En tramitación",
         prioridad: "Alta",
         responsableId: "3",
-        solicitante: "Jefatura de zona",
+        solicitanteId: "12",
         fechaApertura: "02-07-2026",
         fechaEstimada: "",
       });
@@ -263,26 +272,26 @@ describe("TramiteDetalle con API", () => {
     it("valida las reglas de ManagementWrite sin enviar nada", () => {
       const { detalle, management } = crear();
       detalle.iniciarEdicionCabecera();
-      detalle.cabecera.solicitante = "   ";
+      detalle.cabecera.solicitanteId = "";
       detalle.cabecera.fechaEstimada = "01-07-2026";
       detalle.cabecera.responsableId = "";
 
       detalle.guardarCambios();
 
       expect(detalle.erroresCabecera).toMatchObject({
-        solicitante: "Ingresa el solicitante.",
+        solicitanteId: "Selecciona el solicitante (jefe de zona).",
         fechaEstimada: "La fecha estimada de término no puede ser anterior a la de apertura.",
         responsableId: "Selecciona un responsable.",
       });
       expect(detalle.errorGuardado).toContain("datos generales");
       expect(management.updateManagement).not.toHaveBeenCalled();
 
-      detalle.limpiarErrorCabecera("solicitante");
-      expect(detalle.erroresCabecera.solicitante).toBeUndefined();
+      detalle.limpiarErrorCabecera("solicitanteId");
+      expect(detalle.erroresCabecera.solicitanteId).toBeUndefined();
     });
 
     it("envía los datos editados, refresca con la respuesta y avisa al listado", () => {
-      const guardada: ManagementContract = { ...gestion, status: "Observado", priority: "Baja", responsibleUserId: "4", responsibleName: "Luis Soto", requesterName: "Gerencia", estimatedCompletionOn: null };
+      const guardada: ManagementContract = { ...gestion, status: "Observado", priority: "Baja", responsibleUserId: "4", responsibleName: "Luis Soto", requesterPersonId: "8", requesterName: "Ana Pérez", estimatedCompletionOn: null };
       const { detalle, management } = crear({ management: { updateManagement: vi.fn(() => of(guardada)) } });
       let emitido: unknown;
       detalle.tramiteActualizado.subscribe((tramite) => { emitido = tramite; });
@@ -291,7 +300,7 @@ describe("TramiteDetalle con API", () => {
         estado: "Observado",
         prioridad: "Baja",
         responsableId: "4",
-        solicitante: "  Gerencia ",
+        solicitanteId: "8",
         fechaEstimada: "",
       });
 
@@ -302,13 +311,56 @@ describe("TramiteDetalle con API", () => {
         status: "Observado",
         priority: "Baja",
         responsibleUserId: "4",
-        requesterPersonId: "12",
+        requesterPersonId: "8",
         openedOn: "2026-07-02",
         estimatedCompletionOn: null,
       }));
       expect(detalle.editandoCabecera).toBe(false);
       expect(detalle.tramite).toMatchObject({ estado: "Observado", responsableInterno: "Luis Soto", fechaEstimadaTermino: "Sin especificar" });
       expect(emitido).toMatchObject({ id: "15", estado: "Observado" });
+    });
+
+    it("ofrece a todos los jefes de zona como solicitante, sin enviar su nombre", () => {
+      const { detalle, management } = crear();
+      detalle.iniciarEdicionCabecera();
+
+      expect(detalle.opcionesSolicitante).toEqual(jefaturas.jefesZona);
+      detalle.cabecera.solicitanteId = "8";
+      detalle.guardarCambios();
+
+      const [, cuerpo] = vi.mocked(management.updateManagement).mock.calls[0] as unknown as [string, Record<string, unknown>];
+      expect(cuerpo["requesterPersonId"]).toBe("8");
+      expect(cuerpo).not.toHaveProperty("requesterName");
+    });
+
+    it("conserva el solicitante actual y avisa si no puede cargar la lista", () => {
+      const { detalle } = crear({
+        jefaturas: () => throwError(() => new ApiClientError("Sin permiso", 403, "FORBIDDEN")),
+      });
+      detalle.iniciarEdicionCabecera();
+
+      expect(detalle.errorSolicitantes).toContain("No tienes permisos");
+      expect(detalle.opcionesSolicitante).toEqual([{ id: "12", nombre: "Jefatura de zona" }]);
+      expect(detalle.validarCabecera().solicitanteId).toBeUndefined();
+    });
+
+    it("pide elegir el solicitante antes de guardar una gestión antigua sin ID", () => {
+      const antigua: ManagementContract = { ...gestion, requesterPersonId: null };
+      const { detalle, management } = crear({
+        management: { management: vi.fn(() => of(antigua)), managements: vi.fn(() => of([antigua])) },
+      });
+
+      detalle.guardarCambios();
+
+      expect(management.updateManagement).not.toHaveBeenCalled();
+      expect(detalle.editandoCabecera).toBe(true);
+      expect(detalle.erroresCabecera.solicitanteId).toBe("Selecciona el solicitante (jefe de zona).");
+      expect(detalle.errorGuardado).toContain("no tiene solicitante");
+
+      detalle.cabecera.solicitanteId = "12";
+      detalle.guardarCambios();
+
+      expect(management.updateManagement).toHaveBeenCalledWith("15", expect.objectContaining({ requesterPersonId: "12" }));
     });
 
     it("descarta la edición sin modificar el trámite", () => {

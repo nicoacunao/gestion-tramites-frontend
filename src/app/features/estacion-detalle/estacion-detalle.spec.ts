@@ -2,9 +2,9 @@ import { TestBed } from "@angular/core/testing";
 import { of, Subject, throwError } from "rxjs";
 import { ApiClientError } from "../../shared/services/api-base";
 import { BackendStation, CatalogStation } from "../../shared/services/api-models";
-import { CatalogApiService, JefaturasEstaciones } from "../../shared/services/catalog-api";
+import { CatalogApiService, JefaturasEstaciones, opcionesJefatura } from "../../shared/services/catalog-api";
 import { StationApiService } from "../../shared/services/station-api";
-import { EstacionDetalle, opcionesJefatura } from "./estacion-detalle";
+import { EstacionDetalle } from "./estacion-detalle";
 
 const resumen: BackendStation = {
   stationId: "1001",
