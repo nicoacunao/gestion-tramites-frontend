@@ -1,7 +1,7 @@
 import { of } from "rxjs";
 import { BackendBackground, ManagementContract, ManagementTypeNode } from "./api-models";
 import { ManagementApiService } from "./management-api";
-import { fechaIsoAVista, gestionATramite, resumenTipoGestion, TRAMITE_COMPLETO } from "./management-presentation";
+import { fechaIsoAVista, gestionATramite, resumenTipoGestion, tipoNivel1, TRAMITE_COMPLETO } from "./management-presentation";
 import { TramitesMock } from "./tramites-mock";
 
 const completa: ManagementContract = {
@@ -174,5 +174,23 @@ describe("resumenTipoGestion", () => {
 
   it("devuelve null si la gestión no tiene antecedente N1", () => {
     expect(resumenTipoGestion([eds], catalogo)).toBeNull();
+  });
+});
+
+describe("tipoNivel1", () => {
+  const catalogo: ManagementTypeNode[] = [
+    { id: "1", parentId: null, scopeId: "10", name: "PATENTE COMERCIAL", level: 1, required: true },
+    { id: "2", parentId: "1", scopeId: null, name: "Solicitud de patente EDS", level: 2, required: true },
+    { id: "5", parentId: null, scopeId: "12", name: "PATENTE", level: 1, required: true },
+  ];
+
+  it("extrae el nombre de nivel 1 comparando nombres completos", () => {
+    expect(tipoNivel1("Documentacion Extraordinaria, patente comercial, Solicitud de patente EDS", catalogo)).toBe("PATENTE COMERCIAL");
+  });
+
+  it("devuelve null sin catálogo, sin texto o sin coincidencias", () => {
+    expect(tipoNivel1("PATENTE COMERCIAL", null)).toBeNull();
+    expect(tipoNivel1(null, catalogo)).toBeNull();
+    expect(tipoNivel1("Solicitud de patente EDS", catalogo)).toBeNull();
   });
 });

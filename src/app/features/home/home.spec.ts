@@ -2,7 +2,7 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { MessageService } from "primeng/api";
-import { NEVER, Subject } from "rxjs";
+import { NEVER, of, Subject, throwError } from "rxjs";
 import { ApiClientError } from "../../shared/services/api-base";
 import { BackendStation, BackendStationPage, ImportStationsResponse, ManagementContract } from "../../shared/services/api-models";
 import { CatalogApiService } from "../../shared/services/catalog-api";
@@ -27,9 +27,9 @@ const usuario: ConnectedUser = {
   organization: "",
 };
 
-let catalogApi: { invalidarJefaturas: ReturnType<typeof vi.fn> };
+let catalogApi: { invalidarJefaturas: ReturnType<typeof vi.fn>; managementTypes: ReturnType<typeof vi.fn> };
 beforeEach(() => {
-  catalogApi = { invalidarJefaturas: vi.fn() };
+  catalogApi = { invalidarJefaturas: vi.fn(), managementTypes: vi.fn(() => of([])) };
 });
 
 describe("Home › Mis datos", () => {
@@ -411,6 +411,31 @@ describe("Home › Mis tareas", () => {
       severity: "success",
       updatedAt: "01-11-2026",
     });
+  });
+
+  it("muestra solo el tipo de trámite (nivel 1) en vez de todos los niveles", () => {
+    catalogApi.managementTypes.mockReturnValue(of([
+      { id: "1", parentId: null, scopeId: "10", name: "PATENTE COMERCIAL", level: 1, required: true },
+      { id: "2", parentId: "1", scopeId: null, name: "Solicitud de patente EDS", level: 2, required: true },
+      { id: "3", parentId: "1", scopeId: null, name: "Documentacion Extraordinaria", level: 2, required: true },
+    ]));
+    const { componente } = crear();
+
+    respuestas[0].next([
+      gestion("20", { managementTypeName: "Documentacion Extraordinaria, PATENTE COMERCIAL, Solicitud de patente EDS" }),
+    ]);
+
+    expect(componente.tasks[0].title).toBe("PATENTE COMERCIAL");
+  });
+
+  it("sin catálogo de tipos conserva el texto del backend", () => {
+    catalogApi.managementTypes.mockReturnValue(throwError(() => new ApiClientError("Sin permiso", 403, "FORBIDDEN")));
+    const { componente } = crear();
+
+    respuestas[0].next([gestion("21", { managementTypeName: "Documentacion Extraordinaria, PATENTE COMERCIAL" })]);
+
+    expect(componente.tasksError).toBe("");
+    expect(componente.tasks[0].title).toBe("Documentacion Extraordinaria, PATENTE COMERCIAL");
   });
 
   it("muestra el error del servidor y permite reintentar", () => {

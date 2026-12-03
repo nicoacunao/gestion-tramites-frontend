@@ -8,6 +8,27 @@ export const SIN_ESPECIFICAR = "Sin especificar";
 /** Trámite específico cuando la gestión incluye todas las gestiones (N2) de su tipo. */
 export const TRAMITE_COMPLETO = "Trámite completo";
 
+/**
+ * Tipo de trámite (nivel 1) dentro de `managementTypeName`, que el backend
+ * entrega como los nombres de todos los niveles separados por «, ». Se
+ * reconocen los nombres que el catálogo define con `level: 1`, comparando
+ * nombres completos. Devuelve `null` si no encuentra ninguno o no hay catálogo.
+ */
+export function tipoNivel1(
+  managementTypeName: string | null | undefined,
+  catalogo: readonly ManagementTypeNode[] | null,
+): string | null {
+  const combinado = managementTypeName?.trim();
+  if (!combinado || !catalogo) return null;
+  const normalizar = (valor: string) => valor.trim().toLocaleLowerCase("es");
+  const texto = `, ${normalizar(combinado)}, `;
+  const nombres = catalogo
+    .filter(({ level }) => level === 1)
+    .map(({ name }) => name.trim())
+    .filter((nombre) => nombre && texto.includes(`, ${normalizar(nombre)}, `));
+  return nombres.length ? [...new Set(nombres)].join(", ") : null;
+}
+
 /** Tipo de trámite (N1) y trámite específico (N2) de una gestión. */
 export interface ResumenTipoGestion {
   tipoTramite: string;

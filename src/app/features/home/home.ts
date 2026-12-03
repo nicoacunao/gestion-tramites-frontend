@@ -30,15 +30,16 @@ import { TagModule } from "primeng/tag";
 import { SkeletonModule } from "primeng/skeleton";
 import { TextareaModule } from "primeng/textarea";
 import { ToastModule } from "primeng/toast";
-import { Subscription } from "rxjs";
+import { catchError, combineLatest, of, Subscription } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ConnectedUser, EditableUserProfile, UserSessionService } from "../../shared/services/user-session";
 import { ApiClientError } from "../../shared/services/api-base";
 import { CatalogApiService } from "../../shared/services/catalog-api";
-import { ManagementContract, TrafficLight, BackendStation, BackendStationPage, CatalogStation, ImportStationsResponse, StationImportRowError } from "../../shared/services/api-models";
+import { ManagementContract, ManagementTypeNode, TrafficLight, BackendStation, BackendStationPage, CatalogStation, ImportStationsResponse, StationImportRowError } from "../../shared/services/api-models";
 import { ManagementApiService } from "../../shared/services/management-api";
 import { StationApiService } from "../../shared/services/station-api";
 import { EstacionDetalle, severidadEstadoEstacion } from "../estacion-detalle/estacion-detalle";
+import { tipoNivel1 } from "../../shared/services/management-presentation";
 
 type QuickAccessId = "datos" | "estaciones" | "tareas" | "reporte";
 type TaskSeverity = "success" | "warn" | "danger";
@@ -368,15 +369,17 @@ export class Home {
     this.loadingTasks = true;
     this.tasksError = "";
     this.changeDetector.markForCheck();
-    this.tasksRequest = this.managementApi.managements(true).pipe(
+    // El catálogo solo sirve para mostrar el tipo de trámite (nivel 1); si falla, se usa el texto del backend.
+    const tipos = this.catalogApi.managementTypes().pipe(catchError(() => of(null)));
+    this.tasksRequest = combineLatest({ items: this.managementApi.managements(true), tipos }).pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: (items) => {
+      next: ({ items, tipos: catalogo }) => {
         this.tasksTotal = items.length;
         this.tasks = [...items]
           .sort((a, b) => this.compareUrgency(a, b))
           .slice(0, TASKS_PREVIEW)
-          .map((item) => this.toTask(item));
+          .map((item) => this.toTask(item, catalogo));
         this.loadingTasks = false;
         this.changeDetector.markForCheck();
       },
@@ -404,7 +407,7 @@ export class Home {
     return value && value in TRAFFIC_SEVERITY ? value : "al-dia";
   }
 
-  private toTask(item: ManagementContract): HomeTask {
+  private toTask(item: ManagementContract, catalogo: ManagementTypeNode[] | null): HomeTask {
     const trafficStatus = this.trafficOf(item);
     const updatedOn = (item.lastReviewedOn ?? item.openedOn).slice(0, 10);
     return {
@@ -412,7 +415,9 @@ export class Home {
       code: item.code ?? item.codigo ?? `Gestión ${item.id}`,
       stationId: item.stationId,
       stationName: item.stationName ?? item.legalName ?? "",
-      title: item.managementTypeName?.trim() || "Gestión sin tipo asignado",
+      // `managementTypeName` junta todos los niveles; se muestra solo el tipo de trámite (nivel 1).
+      title: tipoNivel1(item.managementTypeName, catalogo)
+        ?? (item.managementTypeName?.trim() || "Gestión sin tipo asignado"),
       detail: item.status,
       updatedOn,
       updatedAt: this.formatDate(updatedOn),
