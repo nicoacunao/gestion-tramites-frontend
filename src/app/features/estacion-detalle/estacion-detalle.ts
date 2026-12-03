@@ -17,15 +17,17 @@ import { PopoverModule } from "primeng/popover";
 import { ProgressSpinnerModule } from "primeng/progressspinner";
 import { SelectModule } from "primeng/select";
 import { Subscription, finalize } from "rxjs";
-import { mensajeDeError } from "../../shared/services/api-base";
+import { ApiClientError, mensajeDeError } from "../../shared/services/api-base";
 import { BackendStation, CatalogStation } from "../../shared/services/api-models";
+import {
+  CatalogApiService,
+  JefaturasEstaciones,
+  PersonaJefatura,
+} from "../../shared/services/catalog-api";
 import { StationApiService } from "../../shared/services/station-api";
 
 /** Estados que se pueden asignar a una estación desde el detalle. */
 export const ESTADOS_ESTACION = ["Activa", "Inactiva"] as const;
-
-/** Máximo de caracteres de jefe de zona y jefe comercial (`Station` en el backend). */
-export const MAXIMO_NOMBRE_JEFE = 150;
 
 export function severidadEstadoEstacion(
   estado: string | null | undefined,
@@ -37,11 +39,24 @@ export function severidadEstadoEstacion(
   return "secondary";
 }
 
-/** Campos que se pueden editar desde el detalle. */
+/** Campos que se pueden editar desde el detalle. Las jefaturas se editan por ID de persona. */
 interface EdicionEstacion {
-  zoneManager: string;
-  commercialManager: string;
+  zoneManagerId: string | null;
+  commercialManagerId: string | null;
   estado: string;
+}
+
+/**
+ * Opciones de una jefatura: las personas de la lista y, si no está en ella,
+ * la persona asignada actualmente, para no perderla al editar.
+ */
+export function opcionesJefatura(
+  personas: readonly PersonaJefatura[],
+  actualId: string | null | undefined,
+  actualNombre: string | null | undefined,
+): PersonaJefatura[] {
+  if (!actualId || personas.some(({ id }) => id === actualId)) return [...personas];
+  return [{ id: actualId, nombre: actualNombre?.trim() || `Persona ${actualId}` }, ...personas];
 }
 
 /** Convierte una fila del listado al formato del detalle, para mostrarla mientras carga. */
@@ -80,21 +95,29 @@ function desdeResumen(resumen: BackendStation): CatalogStation {
 })
 export class EstacionDetalle {
   private readonly stationApi = inject(StationApiService);
+  private readonly catalogApi = inject(CatalogApiService);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
   private _visible = false;
   private _resumen: BackendStation | null = null;
   private solicitudDetalle?: Subscription;
-
-  readonly maximoNombreJefe = MAXIMO_NOMBRE_JEFE;
+  private solicitudJefaturas?: Subscription;
+  private jefaturas: JefaturasEstaciones | null = null;
 
   estacion: CatalogStation | null = null;
   cargando = false;
   errorCarga = "";
   guardando = false;
   errorGuardado = "";
-  edicion: EdicionEstacion = { zoneManager: "", commercialManager: "", estado: "" };
+  edicion: EdicionEstacion = { zoneManagerId: null, commercialManagerId: null, estado: "" };
+
+  /** Personas seleccionables como jefe de zona (rol `JEFE ZONA`). */
+  opcionesJefeZona: PersonaJefatura[] = [];
+  /** Personas seleccionables como jefe comercial (rol `JEFE COMERCIAL`). */
+  opcionesJefeComercial: PersonaJefatura[] = [];
+  cargandoJefaturas = false;
+  errorJefaturas = "";
 
   /** Fila del listado: se muestra de inmediato y se reemplaza por el detalle del backend. */
   @Input()
@@ -144,8 +167,8 @@ export class EstacionDetalle {
 
     return (
       this.edicion.estado.trim() !== this.estacion.estado
-      || this.edicion.zoneManager.trim() !== (this.estacion.zoneManager ?? "")
-      || this.edicion.commercialManager.trim() !== (this.estacion.commercialManager ?? "")
+      || (this.edicion.zoneManagerId ?? null) !== this.estacion.zoneManagerId
+      || (this.edicion.commercialManagerId ?? null) !== this.estacion.commercialManagerId
     );
   }
 
@@ -159,6 +182,7 @@ export class EstacionDetalle {
     this._visible = visible;
     if (!visible) {
       this.solicitudDetalle?.unsubscribe();
+      this.solicitudJefaturas?.unsubscribe();
     }
     this.visibleChange.emit(visible);
   }
@@ -172,10 +196,14 @@ export class EstacionDetalle {
       return;
     }
 
+    const cambianJefaturas =
+      (this.edicion.zoneManagerId ?? null) !== this.estacion.zoneManagerId
+      || (this.edicion.commercialManagerId ?? null) !== this.estacion.commercialManagerId;
+    // `updateStation` envía solo los IDs; los nombres los devuelve el backend.
     const cuerpo: CatalogStation = {
       ...this.estacion,
-      zoneManager: this.edicion.zoneManager.trim() || null,
-      commercialManager: this.edicion.commercialManager.trim() || null,
+      zoneManagerId: this.edicion.zoneManagerId ?? null,
+      commercialManagerId: this.edicion.commercialManagerId ?? null,
       estado,
     };
 
@@ -189,6 +217,8 @@ export class EstacionDetalle {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (guardada) => {
+        // Una reasignación puede sumar o quitar personas de las listas derivadas de estaciones.
+        if (cambianJefaturas) this.catalogApi.invalidarJefaturas();
         this.establecerEstacion(guardada);
         this.estacionActualizada.emit(guardada);
       },
@@ -205,8 +235,14 @@ export class EstacionDetalle {
     this.cargarSiCorresponde();
   }
 
+  reintentarJefaturas(): void {
+    this.cargarJefaturas();
+  }
+
   private reiniciar(): void {
     this.solicitudDetalle?.unsubscribe();
+    this.solicitudJefaturas?.unsubscribe();
+    this.cargandoJefaturas = false;
     this.establecerEstacion(this._resumen ? desdeResumen(this._resumen) : null);
     this.cargando = false;
     this.errorCarga = "";
@@ -217,15 +253,55 @@ export class EstacionDetalle {
   private establecerEstacion(estacion: CatalogStation | null): void {
     this.estacion = estacion;
     this.edicion = {
-      zoneManager: estacion?.zoneManager ?? "",
-      commercialManager: estacion?.commercialManager ?? "",
+      zoneManagerId: estacion?.zoneManagerId ?? null,
+      commercialManagerId: estacion?.commercialManagerId ?? null,
       estado: estacion?.estado ?? "",
     };
+    this.actualizarOpcionesJefaturas();
+  }
+
+  /** Recalcula las opciones solo cuando cambia la estación o la lista, no en cada revisión. */
+  private actualizarOpcionesJefaturas(): void {
+    this.opcionesJefeZona = opcionesJefatura(
+      this.jefaturas?.jefesZona ?? [],
+      this.estacion?.zoneManagerId,
+      this.estacion?.zoneManager,
+    );
+    this.opcionesJefeComercial = opcionesJefatura(
+      this.jefaturas?.jefesComerciales ?? [],
+      this.estacion?.commercialManagerId,
+      this.estacion?.commercialManager,
+    );
+  }
+
+  private cargarJefaturas(): void {
+    this.solicitudJefaturas?.unsubscribe();
+    this.cargandoJefaturas = true;
+    this.errorJefaturas = "";
+    this.solicitudJefaturas = this.catalogApi.jefaturas().pipe(
+      finalize(() => {
+        this.cargandoJefaturas = false;
+        this.changeDetector.markForCheck();
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (jefaturas) => {
+        this.jefaturas = jefaturas;
+        this.actualizarOpcionesJefaturas();
+      },
+      error: (error: unknown) => {
+        this.errorJefaturas = error instanceof ApiClientError && error.status === 403
+          ? "No tienes permisos para consultar la lista de jefaturas. Puedes mantener o quitar la asignación actual."
+          : mensajeDeError(error, "No fue posible cargar la lista de jefaturas.");
+      },
+    });
   }
 
   private cargarSiCorresponde(): void {
     const id = this._resumen?.stationId;
     if (!this._visible || !id) return;
+
+    this.cargarJefaturas();
 
     this.solicitudDetalle?.unsubscribe();
     this.cargando = true;

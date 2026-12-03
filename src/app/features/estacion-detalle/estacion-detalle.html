@@ -145,6 +145,10 @@
                 Puedes actualizar el estado, el jefe de zona y el jefe
                 comercial. Los cambios se aplican al presionar «Guardar cambios».
               </p>
+              <p>
+                Las listas muestran las personas ya asignadas a alguna estación.
+                Usa la «x» del selector para dejar la jefatura sin asignar.
+              </p>
             </div>
           </p-popover>
         </div>
@@ -165,31 +169,53 @@
         </div>
         <div class="general-item">
           <label class="general-item__label" for="estacion-jefe-zona">Jefe de zona</label>
-          <input
-            pInputText
-            id="estacion-jefe-zona"
+          <p-select
+            inputId="estacion-jefe-zona"
             name="estacionJefeZona"
-            [(ngModel)]="edicion.zoneManager"
-            [maxlength]="maximoNombreJefe"
+            [(ngModel)]="edicion.zoneManagerId"
+            [options]="opcionesJefeZona"
+            optionLabel="nombre"
+            optionValue="id"
+            [filter]="true"
+            filterBy="nombre"
+            [showClear]="true"
+            [loading]="cargandoJefaturas"
             [disabled]="guardando"
             placeholder="Sin asignar"
-            class="general-edit-control"
+            emptyMessage="No hay jefes de zona disponibles"
+            emptyFilterMessage="Sin coincidencias"
+            appendTo="body"
+            styleClass="general-edit-control"
           />
         </div>
         <div class="general-item">
           <label class="general-item__label" for="estacion-jefe-comercial">Jefe comercial</label>
-          <input
-            pInputText
-            id="estacion-jefe-comercial"
+          <p-select
+            inputId="estacion-jefe-comercial"
             name="estacionJefeComercial"
-            [(ngModel)]="edicion.commercialManager"
-            [maxlength]="maximoNombreJefe"
+            [(ngModel)]="edicion.commercialManagerId"
+            [options]="opcionesJefeComercial"
+            optionLabel="nombre"
+            optionValue="id"
+            [filter]="true"
+            filterBy="nombre"
+            [showClear]="true"
+            [loading]="cargandoJefaturas"
             [disabled]="guardando"
             placeholder="Sin asignar"
-            class="general-edit-control"
+            emptyMessage="No hay jefes comerciales disponibles"
+            emptyFilterMessage="Sin coincidencias"
+            appendTo="body"
+            styleClass="general-edit-control"
           />
         </div>
       </div>
+      @if (errorJefaturas) {
+      <p class="jefaturas-error" role="alert">
+        {{ errorJefaturas }}
+        <button pButton type="button" [text]="true" size="small" (click)="reintentarJefaturas()">Reintentar</button>
+      </p>
+      }
     </section>
   </article>
   } @else if (!cargando) {
