@@ -29,7 +29,16 @@ const tipos: ManagementTypeNode[] = [
 const estaciones: CatalogStation[] = [
   {
     id: "60123", address: "Av. Uno 1", commune: "Concón", legalName: "Comercial Los Pinos SpA", estado: "No",
-    zoneManagerId: null, commercialManagerId: null, zoneManager: null, commercialManager: null,
+    zoneManagerId: "12", commercialManagerId: "20", zoneManager: "Rosa Díaz", commercialManager: "Luis Rojas",
+  },
+  // Otra estación con otro jefe de zona y el mismo jefe repetido: la lista no depende de la estación elegida.
+  {
+    id: "60999", address: "Av. Dos 2", commune: "Viña del Mar", legalName: "Comercial Dos SpA", estado: "No",
+    zoneManagerId: "8", commercialManagerId: null, zoneManager: "Ana Pérez", commercialManager: null,
+  },
+  {
+    id: "61000", address: "Av. Tres 3", commune: "Quilpué", legalName: "Comercial Tres SpA", estado: "No",
+    zoneManagerId: "12", commercialManagerId: null, zoneManager: "Rosa Díaz", commercialManager: null,
   },
 ];
 
@@ -86,7 +95,6 @@ function completarFormulario(componente: TramiteNuevo) {
   componente.form.prioridad = "Media";
   componente.onResponsablePrincipalChange("3");
   componente.form.estado = "Ingresado";
-  componente.form.solicitanteCopec = "  Jefatura de zona ";
   componente.form.solicitantePersonaId = "12";
   componente.form.fechaApertura = "15/10/2026";
   componente.form.fechaEstimadaTermino = "30/11/2026";
@@ -262,5 +270,61 @@ describe("TramiteNuevo con API", () => {
     expect(componente.creacionError).toBe("La solicitud contiene datos inválidos.");
     expect(componente.creacionRequestId).toBe("req-1");
     expect(management.createBackground).not.toHaveBeenCalled();
+  });
+
+  it("ofrece como solicitante a todos los jefes de zona, sin repetir ni filtrar por estación", () => {
+    const { componente } = crear();
+    componente.form.estacionServicio = "60123";
+    componente.onEstacionChange();
+
+    expect(componente.opcionesSolicitante).toEqual([
+      { id: "8", nombre: "Ana Pérez" },
+      { id: "12", nombre: "Rosa Díaz" },
+    ]);
+    expect(componente.form.solicitantePersonaId).toBe("");
+  });
+
+  it("exige elegir un solicitante de la lista antes de enviar", () => {
+    const { componente, management } = crear();
+    componente.onTipoTramiteChange("1");
+    componente.onModalidadChange("principal");
+    completarFormulario(componente);
+    componente.form.solicitantePersonaId = "";
+
+    componente.crearTramite();
+
+    expect(componente.erroresValidacion).toContain("Selecciona el solicitante (jefe de zona).");
+    expect(management.createManagement).not.toHaveBeenCalled();
+  });
+
+  it("acepta un jefe de zona distinto del asignado a la estación", () => {
+    const { componente, management } = crear();
+    componente.onTipoTramiteChange("1");
+    componente.onModalidadChange("principal");
+    completarFormulario(componente);
+    componente.form.solicitantePersonaId = "8";
+
+    componente.crearTramite();
+
+    expect(componente.erroresValidacion).toEqual([]);
+    expect(management.createManagement).toHaveBeenCalledWith(expect.objectContaining({ stationId: "60123", requesterPersonId: "8" }));
+  });
+
+  it("muestra el rechazo del backend si el solicitante no es jefe de zona", () => {
+    const { componente } = crear({
+      management: {
+        createManagement: vi.fn(() => throwError(() => new ApiClientError(
+          "El solicitante debe existir y tener el rol JEFE ZONA.", 422, "INVALID_REQUESTER", "req-2",
+        ))),
+      },
+    });
+    componente.onTipoTramiteChange("1");
+    componente.onModalidadChange("principal");
+    completarFormulario(componente);
+
+    componente.crearTramite();
+
+    expect(componente.creacionError).toBe("El solicitante debe existir y tener el rol JEFE ZONA.");
+    expect(componente.creacionErrorCode).toBe("INVALID_REQUESTER");
   });
 });

@@ -372,20 +372,28 @@
 
         <div class="col-12 col-md-6 col-xl-4">
           <div class="form-field">
-            <label for="solicitanteCopec">Solicitante</label>
-            <input
-              pInputText
-              id="solicitanteCopec"
-              name="solicitanteCopec"
-              [(ngModel)]="form.solicitanteCopec"
-              placeholder="Ingrese el nombre del solicitante"
-              autocomplete="name"
-              maxlength="150"
-              class="w-100"
+            <label for="solicitantePersonaId">Solicitante</label>
+            <p-select
+              inputId="solicitantePersonaId"
+              name="solicitantePersonaId"
+              [(ngModel)]="form.solicitantePersonaId"
+              [options]="opcionesSolicitante"
+              optionLabel="nombre"
+              optionValue="id"
+              placeholder="Seleccione el jefe de zona solicitante"
+              [loading]="catalogosCargando"
+              [disabled]="catalogosCargando"
+              [filter]="true"
+              filterBy="nombre"
+              filterPlaceholder="Buscar por nombre"
+              emptyMessage="No hay jefes de zona asignados a estaciones"
+              emptyFilterMessage="No se encontraron jefes de zona"
+              [required]="true"
+              styleClass="w-100"
             />
             <small class="field-help">
-              Normalmente corresponde al jefe de zona que solicitó originalmente
-              la gestión.
+              Jefe de zona que solicita la gestión. Puede ser distinto del jefe
+              asignado a la estación.
             </small>
           </div>
         </div>

@@ -46,7 +46,11 @@ import { ApiClientError, mensajeDeError } from "../../../../shared/services/api-
 import { FILE_MAX_BYTES, FilesApiService } from "../../../../shared/services/files-api";
 import { fechaVistaAIso } from "../../../../shared/services/management-presentation";
 import { BitacoraApiService } from "../../../../shared/services/bitacora-api";
-import { CatalogApiService } from "../../../../shared/services/catalog-api";
+import {
+  CatalogApiService,
+  jefaturasDesdeEstaciones,
+  PersonaJefatura,
+} from "../../../../shared/services/catalog-api";
 import { IdentityApiService } from "../../../../shared/services/identity-api";
 import { ManagementApiService } from "../../../../shared/services/management-api";
 
@@ -100,7 +104,6 @@ interface AntecedenteACrear {
 
 const ESTADOS_RECIBIDO = ["Recibido", "Recibido conforme"];
 const PRIORIDADES: ManagementPriority[] = ["Alta", "Media", "Baja"];
-const SOLICITANTE_MAX = 150;
 const NOTAS_ETAPA_MAX = 300;
 /** Solicitudes de antecedentes en paralelo durante la creación. */
 const CONCURRENCIA_CREACION = 4;
@@ -177,6 +180,12 @@ export class TramiteNuevo implements OnInit, OnDestroy {
   estacionesServicio: EstacionServicio[] = [];
   readonly prioridades = [...PRIORIDADES];
   opcionesResponsables: OpcionCatalogo[] = [];
+  /**
+   * Solicitantes posibles: personas con rol `JEFE ZONA` asignadas a alguna
+   * estación. No se filtra por la estación elegida: el solicitante puede ser
+   * cualquier jefe de zona.
+   */
+  opcionesSolicitante: PersonaJefatura[] = [];
   /** Catálogo de etapas (`GET /catalogos/stages`). */
   etapasCatalogo: StageCatalogItem[] = [];
   /** Documentos complementarios del catálogo, disponibles para cualquier trámite. */
@@ -211,7 +220,6 @@ export class TramiteNuevo implements OnInit, OnDestroy {
     estado: "Borrador",
     /** Id del usuario responsable. */
     responsableInterno: "",
-    solicitanteCopec: "",
     /** ID de la persona solicitante (rol `JEFE ZONA`), enviado como `requesterPersonId`. */
     solicitantePersonaId: "",
     fechaApertura: "",
@@ -770,11 +778,8 @@ export class TramiteNuevo implements OnInit, OnDestroy {
     if (!this.estadosIniciales.includes(f.estado as ManagementStatus)) {
       errores.push("Selecciona el estado inicial.");
     }
-    const solicitante = f.solicitanteCopec.trim();
-    if (!solicitante) {
-      errores.push("Ingresa el solicitante.");
-    } else if (solicitante.length > SOLICITANTE_MAX) {
-      errores.push(`El solicitante no puede superar los ${SOLICITANTE_MAX} caracteres.`);
+    if (!this.opcionesSolicitante.some(({ id }) => id === f.solicitantePersonaId)) {
+      errores.push("Selecciona el solicitante (jefe de zona).");
     }
     const apertura = fechaVistaAIso(f.fechaApertura);
     const estimada = fechaVistaAIso(f.fechaEstimadaTermino);
@@ -983,6 +988,8 @@ export class TramiteNuevo implements OnInit, OnDestroy {
           concesionario: estacion.legalName,
           rut: estacion.companyRut ?? "",
         }));
+        // Mismas estaciones ya cargadas: no requiere otra consulta.
+        this.opcionesSolicitante = jefaturasDesdeEstaciones(estaciones).jefesZona;
         this.responsablesApi = responsables;
         this.opcionesResponsables = responsables.map((user) => ({
           label: [user.names, user.firstSurname, user.secondSurname].filter(Boolean).join(" "),

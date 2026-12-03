@@ -344,7 +344,7 @@ describe("TramiteNuevo", () => {
       "Selecciona la estación de servicio.",
       "Selecciona la prioridad.",
       "Selecciona el responsable principal.",
-      "Ingresa el solicitante.",
+      "Selecciona el solicitante (jefe de zona).",
       "La fecha estimada de término no puede ser anterior a la de apertura.",
     ]));
   });
