@@ -34,6 +34,7 @@ import { Subscription } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ConnectedUser, EditableUserProfile, UserSessionService } from "../../shared/services/user-session";
 import { ApiClientError } from "../../shared/services/api-base";
+import { CatalogApiService } from "../../shared/services/catalog-api";
 import { ManagementContract, TrafficLight, BackendStation, BackendStationPage, CatalogStation, ImportStationsResponse, StationImportRowError } from "../../shared/services/api-models";
 import { ManagementApiService } from "../../shared/services/management-api";
 import { StationApiService } from "../../shared/services/station-api";
@@ -99,6 +100,53 @@ const IMPORT_ROWS_PREVIEW = 10;
 interface ImportResult {
   detail: string;
   rejectedRows: StationImportRowError[];
+}
+
+/** Jefatura de la importación que el backend no pudo asociar a una persona (422). */
+export interface ImportPersonError {
+  /** EDS de la estación (`details.stationId`). */
+  stationId: string;
+  /** Columna del archivo: «JEFE DE ZONA» o «JEFE COMERCIAL». */
+  column: string;
+  /** Texto de la celda (`details.name`). */
+  value: string;
+  /** Mensaje del backend. */
+  message: string;
+  /** Cómo corregir la celda sin cambiar el formato del archivo. */
+  hint: string;
+}
+
+const IMPORT_PERSON_COLUMNS: Record<string, string> = {
+  "JEFE ZONA": "JEFE DE ZONA",
+  "JEFE COMERCIAL": "JEFE COMERCIAL",
+};
+
+const IMPORT_PERSON_HINTS: Record<string, string> = {
+  AMBIGUOUS_IMPORT_PERSON:
+    "Hay más de una persona con ese nombre para el rol. Escribe el nombre completo, con ambos apellidos, tal como está registrado.",
+  INVALID_IMPORT_PERSON:
+    "Escribe al menos un nombre y un apellido. Si la estación no tiene esta jefatura, deja la celda vacía o con un punto (.).",
+};
+
+/**
+ * Interpreta `AMBIGUOUS_IMPORT_PERSON` e `INVALID_IMPORT_PERSON`
+ * (`details: { stationId, role, name }`); `null` para cualquier otro error.
+ */
+export function importPersonError(error: ApiClientError | undefined): ImportPersonError | null {
+  const hint = error?.code ? IMPORT_PERSON_HINTS[error.code] : undefined;
+  if (!error || !hint) return null;
+  const details = typeof error.details === "object" && error.details !== null
+    ? error.details as { stationId?: unknown; role?: unknown; name?: unknown }
+    : {};
+  const text = (value: unknown) => typeof value === "string" ? value : "";
+  const role = text(details.role);
+  return {
+    stationId: text(details.stationId),
+    column: IMPORT_PERSON_COLUMNS[role] ?? role,
+    value: text(details.name),
+    message: error.message,
+    hint,
+  };
 }
 
 @Component({
@@ -234,7 +282,10 @@ export class Home {
   importSummary = "";
   importRequestId = "";
   importErrorRows: StationImportRowError[] = [];
+  /** Jefatura que impidió la importación; en ese caso no se guardó ninguna fila. */
+  importPersonError: ImportPersonError | null = null;
   importResult: ImportResult | null = null;
+  private readonly catalogApi = inject(CatalogApiService);
 
   constructor(private readonly managementApi: ManagementApiService, private readonly stationApi: StationApiService) {
     // El perfil completo puede llegar después de construir la vista: se refleja
@@ -523,6 +574,7 @@ export class Home {
     this.selectedImportFile = file;
     this.importError = "";
     this.importErrorRows = [];
+    this.importPersonError = null;
     this.importSummary = "";
     this.importResult = null;
     this.importState = file ? "selected" : "idle";
@@ -555,6 +607,7 @@ export class Home {
     this.importState = "importing";
     this.importError = "";
     this.importErrorRows = [];
+    this.importPersonError = null;
     this.stationApi.importStations(this.selectedImportFile).pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
@@ -563,6 +616,8 @@ export class Home {
         const rejectedRows = meta.rejectedRows ?? [];
         const detail = `${data.length} estaciones procesadas: ${meta.created} nuevas, ${meta.updated} actualizadas${meta.rejected ? ` y ${meta.rejected} rechazadas` : ""}.`;
         this.stationPageCache.clear();
+        // La importación puede crear personas y reasignar jefaturas.
+        this.catalogApi.invalidarJefaturas();
         this.loadStations(1, true);
 
         if (meta.rejected > 0) {
@@ -584,6 +639,7 @@ export class Home {
         const apiError = error instanceof ApiClientError ? error : undefined;
         this.importRequestId = apiError?.requestId ?? "";
         this.importErrorRows = this.extractImportRowErrors(apiError?.details);
+        this.importPersonError = importPersonError(apiError);
         this.importError = apiError?.code === "INVALID_MULTIPART"
           ? `El servidor indicó: ${apiError.message} Vuelve a seleccionar el archivo e inténtalo nuevamente.`
           : apiError?.message ?? "No fue posible importar el archivo. Inténtalo nuevamente.";
@@ -597,6 +653,7 @@ export class Home {
     this.importState = "idle";
     this.importError = "";
     this.importErrorRows = [];
+    this.importPersonError = null;
     this.importSummary = "";
     this.importRequestId = "";
     this.importResult = null;

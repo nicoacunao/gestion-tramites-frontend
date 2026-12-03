@@ -5,10 +5,11 @@ import { MessageService } from "primeng/api";
 import { NEVER, Subject } from "rxjs";
 import { ApiClientError } from "../../shared/services/api-base";
 import { BackendStation, BackendStationPage, ImportStationsResponse, ManagementContract } from "../../shared/services/api-models";
+import { CatalogApiService } from "../../shared/services/catalog-api";
 import { ManagementApiService } from "../../shared/services/management-api";
 import { StationApiService } from "../../shared/services/station-api";
 import { ConnectedUser, UserSessionService } from "../../shared/services/user-session";
-import { Home } from "./home";
+import { Home, importPersonError } from "./home";
 
 const usuario: ConnectedUser = {
   id: "7",
@@ -26,6 +27,11 @@ const usuario: ConnectedUser = {
   organization: "",
 };
 
+let catalogApi: { invalidarJefaturas: ReturnType<typeof vi.fn> };
+beforeEach(() => {
+  catalogApi = { invalidarJefaturas: vi.fn() };
+});
+
 describe("Home › Mis datos", () => {
   let user: ReturnType<typeof signal<ConnectedUser>>;
   let guardado: Subject<ConnectedUser>;
@@ -39,6 +45,7 @@ describe("Home › Mis datos", () => {
       imports: [Home],
       providers: [
         provideRouter([]),
+        { provide: CatalogApiService, useValue: catalogApi },
         { provide: UserSessionService, useValue: session },
         { provide: ManagementApiService, useValue: { managements: () => NEVER } },
         { provide: StationApiService, useValue: { stations: () => NEVER } },
@@ -154,6 +161,7 @@ describe("Home › Estaciones", () => {
       imports: [Home],
       providers: [
         provideRouter([]),
+        { provide: CatalogApiService, useValue: catalogApi },
         { provide: UserSessionService, useValue: { currentUser: signal(usuario).asReadonly(), updateProfile: vi.fn() } },
         { provide: ManagementApiService, useValue: { managements: () => NEVER } },
         { provide: StationApiService, useValue: { stations, importStations: vi.fn(() => importacion.asObservable()) } },
@@ -241,6 +249,72 @@ describe("Home › Estaciones", () => {
     expect(componente.importState).toBe("verified");
     expect(componente.importErrorRows).toEqual([{ row: 2, message: "EDS es obligatorio." }]);
     expect(componente.importRequestId).toBe("req-err");
+    expect(componente.importPersonError).toBeNull();
+  });
+
+  it("explica qué jefatura impidió la importación y cómo corregirla", () => {
+    const { fixture, componente } = crear();
+    componente.openImportDialog();
+    componente.onImportFileSelect({ files: [new File(["EDS"], "estaciones.csv")] });
+    componente.verifyImportFile();
+    componente.confirmImport();
+
+    importacion.error(new ApiClientError(
+      'El nombre "Juan Pérez" coincide con más de una persona (JEFE ZONA).',
+      422,
+      "AMBIGUOUS_IMPORT_PERSON",
+      "req-amb",
+      { stationId: "1001", role: "JEFE ZONA", name: "Juan Pérez" },
+    ));
+    fixture.detectChanges();
+
+    expect(componente.importState).toBe("verified");
+    expect(componente.importPersonError).toEqual(expect.objectContaining({
+      stationId: "1001",
+      column: "JEFE DE ZONA",
+      value: "Juan Pérez",
+    }));
+    expect(catalogApi.invalidarJefaturas).not.toHaveBeenCalled();
+    const alerta = document.body.querySelector(".import-error")?.textContent ?? "";
+    expect(alerta).toContain("No se importó ninguna estación");
+    expect(alerta).toContain("JEFE DE ZONA");
+    expect(alerta).toContain("nombre completo");
+  });
+
+  it("descarta las jefaturas guardadas tras una importación exitosa", () => {
+    const { componente } = crear();
+    componente.onImportFileSelect({ files: [new File(["EDS"], "estaciones.csv")] });
+    componente.verifyImportFile();
+    componente.confirmImport();
+
+    importacion.next({ data: [estacion], meta: { requestId: "req-ok", created: 1, updated: 0, rejected: 0, rejectedRows: [] } });
+
+    expect(catalogApi.invalidarJefaturas).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("importPersonError", () => {
+  it("indica nombre y apellido para INVALID_IMPORT_PERSON", () => {
+    const result = importPersonError(new ApiClientError(
+      'El valor "Juan" para JEFE COMERCIAL debe incluir al menos un nombre y un apellido.',
+      422,
+      "INVALID_IMPORT_PERSON",
+      "req-inv",
+      { stationId: "2002", role: "JEFE COMERCIAL", name: "Juan" },
+    ));
+
+    expect(result).toEqual({
+      stationId: "2002",
+      column: "JEFE COMERCIAL",
+      value: "Juan",
+      message: 'El valor "Juan" para JEFE COMERCIAL debe incluir al menos un nombre y un apellido.',
+      hint: expect.stringContaining("punto (.)"),
+    });
+  });
+
+  it("ignora otros errores", () => {
+    expect(importPersonError(new ApiClientError("Columnas inválidas", 422, "INVALID_IMPORT_COLUMNS"))).toBeNull();
+    expect(importPersonError(undefined)).toBeNull();
   });
 });
 
@@ -274,6 +348,7 @@ describe("Home › Mis tareas", () => {
       imports: [Home],
       providers: [
         provideRouter([]),
+        { provide: CatalogApiService, useValue: catalogApi },
         { provide: UserSessionService, useValue: { currentUser: signal(usuario).asReadonly(), updateProfile: vi.fn() } },
         { provide: ManagementApiService, useValue: { managements } },
         { provide: StationApiService, useValue: { stations: () => NEVER } },

@@ -1056,6 +1056,19 @@
   strong { font-size: 11px; }
 }
 
+.import-person-error {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  margin: 2px 0;
+  gap: 2px 10px;
+  color: #9f2d2d;
+  font-size: 11px;
+  line-height: 1.4;
+
+  dt { font-weight: 700; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+}
+
 .stations-error {
   display: flex;
   flex-wrap: wrap;

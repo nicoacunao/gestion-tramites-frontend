@@ -444,12 +444,21 @@
             <div class="import-step"><span>1</span><div><strong>Selecciona el archivo</strong><small>Formatos admitidos: .xlsx y .csv. Tamaño máximo: 10 MB.</small></div></div>
             <p-fileUpload mode="basic" name="file" accept=".xlsx,.csv" [auto]="false" [customUpload]="true" [multiple]="false" chooseLabel="Seleccionar archivo" (onSelect)="onImportFileSelect($event)" [disabled]="importState === 'importing'" />
             @if (selectedImportFile) { <div class="selected-file"><span class="selected-file__icon">✓</span><div><strong>{{ selectedImportFile.name }}</strong><small>{{ (selectedImportFile.size / 1024).toFixed(1) }} KB</small></div></div> }
-            <div class="import-step"><span>2</span><div><strong>Verifica la información</strong><small>Se revisará la estructura, las columnas requeridas y la existencia de IDs EDS.</small></div></div>
+            <div class="import-step"><span>2</span><div><strong>Verifica la información</strong><small>Se revisará la estructura, las columnas requeridas y la existencia de IDs EDS.</small><small>En JEFE DE ZONA y JEFE COMERCIAL escribe el nombre de la persona; si no existe, se registra cuando incluye nombre y apellido. Deja la celda vacía o con un punto (.) si no hay jefatura.</small></div></div>
             @if (importSummary) { <p class="import-success" role="status">{{ importSummary }}</p> }
             @if (importError) {
               <div class="import-error" role="alert">
                 <strong>No se pudo importar el archivo</strong>
-                @if (importErrorRows.length) {
+                @if (importPersonError) {
+                  <p>No se importó ninguna estación: una jefatura del archivo no pudo asociarse a una persona.</p>
+                  <dl class="import-person-error">
+                    @if (importPersonError.stationId) { <dt>EDS</dt><dd>{{ importPersonError.stationId }}</dd> }
+                    @if (importPersonError.column) { <dt>Columna</dt><dd>{{ importPersonError.column }}</dd> }
+                    <dt>Valor en el archivo</dt><dd>«{{ importPersonError.value }}»</dd>
+                    <dt>Motivo</dt><dd>{{ importPersonError.message }}</dd>
+                  </dl>
+                  <p>{{ importPersonError.hint }}</p>
+                } @else if (importErrorRows.length) {
                   <p>Ninguna fila pudo importarse. Corrige estas filas y vuelve a intentarlo:</p>
                   <ul class="import-row-errors">
                     @for (rowError of visibleImportRows(importErrorRows); track $index) {
