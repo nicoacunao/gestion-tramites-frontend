@@ -51,6 +51,8 @@ function desdeResumen(resumen: BackendStation): CatalogStation {
     address: resumen.address,
     commune: resumen.comuna,
     legalName: resumen.legalName,
+    zoneManagerId: resumen.zoneManagerId,
+    commercialManagerId: resumen.commercialManagerId,
     zoneManager: resumen.zoneManager,
     commercialManager: resumen.commercialManager,
     companyRut: resumen.companyRut,

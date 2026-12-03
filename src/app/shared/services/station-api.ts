@@ -9,10 +9,30 @@ import {
   CatalogStation,
   ImportStationsMeta,
   ImportStationsResponse,
+  StationWrite,
 } from "./api-models";
 
 /** Máximo de filas por página aceptado por `GET /consultas/stations`. */
 export const STATION_MAX_PAGE_SIZE = 100;
+
+/**
+ * Campos que acepta el backend al guardar una estación. Descarta los nombres
+ * de las jefaturas aunque vengan en el objeto (por ejemplo, una `CatalogStation`).
+ */
+export function aStationWrite(station: StationWrite): StationWrite {
+  return {
+    id: station.id,
+    address: station.address,
+    commune: station.commune,
+    legalName: station.legalName,
+    zoneManagerId: station.zoneManagerId,
+    commercialManagerId: station.commercialManagerId,
+    companyRut: station.companyRut ?? null,
+    legalRepresentative: station.legalRepresentative ?? null,
+    legalRepresentativeRut: station.legalRepresentativeRut ?? null,
+    estado: station.estado,
+  };
+}
 
 @Injectable({ providedIn: "root" })
 export class StationApiService extends ApiBaseService {
@@ -38,12 +58,13 @@ export class StationApiService extends ApiBaseService {
   /**
    * Actualiza una estación: `PUT /estaciones/items/{id}`. El backend exige la
    * estación completa, así que se envían también los campos que no cambian.
-   * Devuelve la estación guardada.
+   * Las jefaturas se envían solo como ID (`zoneManagerId`, `commercialManagerId`);
+   * los nombres no se envían. Devuelve la estación guardada, con IDs y nombres.
    */
-  updateStation(station: CatalogStation) {
+  updateStation(station: StationWrite) {
     return this.put<CatalogStation>(
       `/estaciones/items/${encodeURIComponent(station.id)}`,
-      station,
+      aStationWrite(station),
     );
   }
 

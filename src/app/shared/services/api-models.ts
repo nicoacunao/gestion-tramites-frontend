@@ -60,21 +60,34 @@ export interface ManagementTypeNode {
 }
 
 /**
- * Estación del catálogo (`Station`). Es la respuesta de
- * `GET /estaciones/items/{id}` y el cuerpo de `PUT /estaciones/items/{id}`.
+ * Estación del catálogo (`Station`). Es la respuesta de `GET /catalogos/items`
+ * y de `GET/PUT /estaciones/items/{id}`. Las jefaturas se guardan por ID de
+ * persona; los nombres solo sirven para mostrarlas.
  */
 export interface CatalogStation {
   id: string;
   address: string;
   commune: string;
   legalName: string;
-  zoneManager?: string | null;
-  commercialManager?: string | null;
+  /** ID de la persona con rol `JEFE ZONA`; `null` si no tiene. */
+  zoneManagerId: string | null;
+  /** ID de la persona con rol `JEFE COMERCIAL`; `null` si no tiene. */
+  commercialManagerId: string | null;
+  /** Nombre del jefe de zona, solo para mostrar. */
+  zoneManager: string | null;
+  /** Nombre del jefe comercial, solo para mostrar. */
+  commercialManager: string | null;
   companyRut?: string | null;
   legalRepresentative?: string | null;
   legalRepresentativeRut?: string | null;
   estado: string;
 }
+
+/**
+ * Cuerpo de `POST /estaciones/items` y `PUT /estaciones/items/{id}`
+ * (`StationWrite` / `StationUpdate`): las jefaturas viajan solo como ID.
+ */
+export type StationWrite = Omit<CatalogStation, "zoneManager" | "commercialManager">;
 
 export const MANAGEMENT_STATUSES = [
   "Borrador",
@@ -272,7 +285,11 @@ export interface BackendStation {
   legalName: string;
   address: string;
   comuna: string;
+  zoneManagerId: string | null;
+  commercialManagerId: string | null;
+  /** Nombre del jefe de zona, solo para mostrar. */
   zoneManager: string | null;
+  /** Nombre del jefe comercial, solo para mostrar. */
   commercialManager: string | null;
   companyRut: string | null;
   legalRepresentative: string | null;

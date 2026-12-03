@@ -27,7 +27,10 @@ const tipos: ManagementTypeNode[] = [
 ];
 
 const estaciones: CatalogStation[] = [
-  { id: "60123", address: "Av. Uno 1", commune: "Concón", legalName: "Comercial Los Pinos SpA", estado: "No" },
+  {
+    id: "60123", address: "Av. Uno 1", commune: "Concón", legalName: "Comercial Los Pinos SpA", estado: "No",
+    zoneManagerId: null, commercialManagerId: null, zoneManager: null, commercialManager: null,
+  },
 ];
 
 const usuarios: BackendUser[] = [

@@ -630,6 +630,8 @@ export class Home {
             legalName: updated.legalName,
             address: updated.address,
             comuna: updated.commune,
+            zoneManagerId: updated.zoneManagerId,
+            commercialManagerId: updated.commercialManagerId,
             zoneManager: updated.zoneManager ?? null,
             commercialManager: updated.commercialManager ?? null,
             companyRut: updated.companyRut ?? null,

@@ -123,6 +123,8 @@ const estacion: BackendStation = {
   legalName: "Comercial Uno",
   address: "Av. Siempre Viva 123",
   comuna: "Santiago",
+  zoneManagerId: null,
+  commercialManagerId: null,
   zoneManager: null,
   commercialManager: null,
   companyRut: null,
