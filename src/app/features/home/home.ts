@@ -636,6 +636,8 @@ export class Home {
       },
       error: (error: unknown) => {
         this.importState = "verified";
+        // El aviso «Formato reconocido…» ya no aplica cuando el backend rechazó el archivo.
+        this.importSummary = "";
         const apiError = error instanceof ApiClientError ? error : undefined;
         this.importRequestId = apiError?.requestId ?? "";
         this.importErrorRows = this.extractImportRowErrors(apiError?.details);

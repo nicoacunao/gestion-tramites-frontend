@@ -269,6 +269,7 @@ describe("Home › Estaciones", () => {
     fixture.detectChanges();
 
     expect(componente.importState).toBe("verified");
+    expect(componente.importSummary).toBe("");
     expect(componente.importPersonError).toEqual(expect.objectContaining({
       stationId: "1001",
       column: "JEFE DE ZONA",
