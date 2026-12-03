@@ -116,6 +116,12 @@ export interface ManagementContract {
   lastReviewedOn: string | null;
   priority: ManagementPriority;
   status: ManagementStatus;
+  /**
+   * ID de la persona solicitante (rol `JEFE ZONA`). Puede ser `null` en
+   * gestiones antiguas registradas antes de guardar el solicitante por ID.
+   */
+  requesterPersonId: string | null;
+  /** Nombre del solicitante, solo para mostrar. */
   requesterName: string;
   stationName?: string | null;
   legalName?: string | null;
@@ -237,8 +243,12 @@ export interface ManagementWrite {
   lastReviewedOn: string | null;
   priority: ManagementPriority;
   status: ManagementStatus;
-  /** 1 a 150 caracteres. */
-  requesterName: string;
+  /**
+   * ID de la persona solicitante, obligatorio. Debe tener rol `JEFE ZONA`; no
+   * tiene que ser el jefe de zona asignado a la estación. El nombre no se envía:
+   * el backend lo obtiene de la persona.
+   */
+  requesterPersonId: string;
 }
 
 export type LogEntryType = "inicio" | "novedad" | "seguimiento" | "contacto";

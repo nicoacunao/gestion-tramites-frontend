@@ -1,7 +1,49 @@
 import { TestBed } from "@angular/core/testing";
 import { provideHttpClient } from "@angular/common/http";
 import { provideHttpClientTesting, HttpTestingController } from "@angular/common/http/testing";
-import { ManagementApiService } from "./management-api";
+import { ApiClientError } from "./api-base";
+import { ManagementContract } from "./api-models";
+import { aManagementWrite, ManagementApiService, REQUESTER_REQUIRED_CODE } from "./management-api";
+
+const gestion: ManagementContract = {
+  id: "15",
+  stationId: "60123",
+  responsibleUserId: "3",
+  openedOn: "2026-07-02",
+  estimatedCompletionOn: null,
+  lastReviewedOn: null,
+  priority: "Alta",
+  status: "Ingresado",
+  requesterPersonId: "12",
+  requesterName: "Ana Pérez",
+  stationName: "Comercial Los Pinos SpA",
+};
+
+describe("aManagementWrite", () => {
+  it("envía el solicitante por ID y no su nombre", () => {
+    expect(aManagementWrite(gestion)).toEqual({
+      stationId: "60123",
+      responsibleUserId: "3",
+      openedOn: "2026-07-02",
+      estimatedCompletionOn: null,
+      lastReviewedOn: null,
+      priority: "Alta",
+      status: "Ingresado",
+      requesterPersonId: "12",
+    });
+  });
+
+  it("no arma el cuerpo si la gestión no tiene solicitante por ID", () => {
+    let error: unknown;
+    try {
+      aManagementWrite({ ...gestion, requesterPersonId: null });
+    } catch (value) {
+      error = value;
+    }
+    expect(error).toBeInstanceOf(ApiClientError);
+    expect(error).toMatchObject({ code: REQUESTER_REQUIRED_CODE, message: expect.stringContaining("solicitante") });
+  });
+});
 
 describe("ManagementApiService", () => {
   let api: ManagementApiService;

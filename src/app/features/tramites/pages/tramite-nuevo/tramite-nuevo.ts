@@ -212,6 +212,8 @@ export class TramiteNuevo implements OnInit, OnDestroy {
     /** Id del usuario responsable. */
     responsableInterno: "",
     solicitanteCopec: "",
+    /** ID de la persona solicitante (rol `JEFE ZONA`), enviado como `requesterPersonId`. */
+    solicitantePersonaId: "",
     fechaApertura: "",
     fechaEstimadaTermino: "",
   };
@@ -939,7 +941,7 @@ export class TramiteNuevo implements OnInit, OnDestroy {
       lastReviewedOn: null,
       priority: this.form.prioridad as ManagementPriority,
       status: this.form.estado as ManagementStatus,
-      requesterName: this.form.solicitanteCopec.trim(),
+      requesterPersonId: this.form.solicitantePersonaId,
     };
   }
 

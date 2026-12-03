@@ -24,6 +24,7 @@ const gestion: ManagementContract = {
   lastReviewedOn: null,
   priority: "Alta",
   status: "En tramitación",
+  requesterPersonId: "12",
   requesterName: "Jefatura de zona",
   code: "N1-MUN-004",
   managementTypeName: "Patente comercial",
@@ -152,7 +153,7 @@ describe("TramiteDetalle con API", () => {
     expect(management.createStage).toHaveBeenCalledWith("15", expect.objectContaining({ stageId: "e2", status: "Pendiente", responsibleUserId: "4" }));
     const [, cuerpo] = vi.mocked(management.updateManagement).mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(Object.keys(cuerpo).sort()).toEqual([
-      "estimatedCompletionOn", "lastReviewedOn", "openedOn", "priority", "requesterName", "responsibleUserId", "stationId", "status",
+      "estimatedCompletionOn", "lastReviewedOn", "openedOn", "priority", "requesterPersonId", "responsibleUserId", "stationId", "status",
     ]);
   });
 
@@ -301,7 +302,7 @@ describe("TramiteDetalle con API", () => {
         status: "Observado",
         priority: "Baja",
         responsibleUserId: "4",
-        requesterName: "Gerencia",
+        requesterPersonId: "12",
         openedOn: "2026-07-02",
         estimatedCompletionOn: null,
       }));

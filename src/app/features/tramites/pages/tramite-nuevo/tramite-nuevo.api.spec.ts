@@ -87,6 +87,7 @@ function completarFormulario(componente: TramiteNuevo) {
   componente.onResponsablePrincipalChange("3");
   componente.form.estado = "Ingresado";
   componente.form.solicitanteCopec = "  Jefatura de zona ";
+  componente.form.solicitantePersonaId = "12";
   componente.form.fechaApertura = "15/10/2026";
   componente.form.fechaEstimadaTermino = "30/11/2026";
 }
@@ -178,7 +179,7 @@ describe("TramiteNuevo con API", () => {
       lastReviewedOn: null,
       priority: "Media",
       status: "Ingresado",
-      requesterName: "Jefatura de zona",
+      requesterPersonId: "12",
     });
     expect(management.createBackground.mock.calls.map(([id, body]) => [id, body.managementTypeId])).toEqual([
       ["99", "1"], ["99", "2"], ["99", "3"], ["99", "61"],

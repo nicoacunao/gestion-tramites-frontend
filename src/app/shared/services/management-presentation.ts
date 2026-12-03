@@ -90,6 +90,7 @@ export function gestionATramite(item: ManagementContract): Tramite {
     responsableInterno: texto(item.responsibleName, `Usuario ${item.responsibleUserId}`),
     responsableUserId: item.responsibleUserId,
     solicitanteCopec: item.requesterName,
+    solicitantePersonaId: item.requesterPersonId ?? null,
     fechaApertura,
     fechaInicio: fechaApertura,
     fechaIngreso: fechaApertura,

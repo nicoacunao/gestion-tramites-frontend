@@ -781,7 +781,6 @@ export class TramiteDetalle {
       status: c.estado as ManagementStatus,
       priority: c.prioridad as ManagementPriority,
       responsibleUserId: c.responsableId,
-      requesterName: c.solicitante.trim(),
       // Validada antes de llegar aquí; si faltara, se conserva la del backend.
       ...(apertura ? { openedOn: apertura } : {}),
       estimatedCompletionOn: this.fechaParaApi(c.fechaEstimada),

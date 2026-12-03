@@ -328,6 +328,7 @@ function gestion(id: string, extra: Partial<ManagementContract> = {}): Managemen
     lastReviewedOn: null,
     priority: "Media",
     status: "Ingresado",
+    requesterPersonId: "12",
     requesterName: "Solicitante",
     ...extra,
   };

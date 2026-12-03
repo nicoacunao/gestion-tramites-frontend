@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { ApiBaseService } from "./api-base";
+import { ApiBaseService, ApiClientError } from "./api-base";
 import {
   BackendBackground,
   BackendManagement,
@@ -12,8 +12,22 @@ import {
   StageUpdate,
 } from "./api-models";
 
-/** Campos de una gestión que acepta el backend al crearla o actualizarla. */
+/** Código del error local cuando una gestión no tiene solicitante por ID. */
+export const REQUESTER_REQUIRED_CODE = "REQUESTER_REQUIRED";
+
+/**
+ * Campos de una gestión que acepta el backend al crearla o actualizarla.
+ * El backend exige `requesterPersonId`: si la gestión no lo tiene (registros
+ * antiguos), lanza un `ApiClientError` en vez de enviar un cuerpo inválido.
+ */
 export function aManagementWrite(item: ManagementContract): ManagementWrite {
+  if (!item.requesterPersonId) {
+    throw new ApiClientError(
+      "La gestión no tiene un solicitante asignado. Selecciona el solicitante antes de guardar.",
+      422,
+      REQUESTER_REQUIRED_CODE,
+    );
+  }
   return {
     stationId: item.stationId,
     responsibleUserId: item.responsibleUserId,
@@ -22,7 +36,7 @@ export function aManagementWrite(item: ManagementContract): ManagementWrite {
     lastReviewedOn: item.lastReviewedOn,
     priority: item.priority,
     status: item.status,
-    requesterName: item.requesterName,
+    requesterPersonId: item.requesterPersonId,
   };
 }
 

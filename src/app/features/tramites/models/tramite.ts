@@ -99,6 +99,9 @@ export interface Tramite {
   representanteLegal: string;
   rutRepresentanteLegal: string;
   concesionario: string;
+  /** Nombre del solicitante, para mostrar (`requesterName`). */
   solicitanteCopec: string;
+  /** ID de la persona solicitante (`requesterPersonId`); `null` en gestiones antiguas. */
+  solicitantePersonaId?: string | null;
   detalleEditable?: DetalleEditableTramite;
 }

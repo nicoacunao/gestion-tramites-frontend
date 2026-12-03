@@ -36,6 +36,7 @@ export function crearTramiteFixture(indice = 1): Tramite {
     rutRepresentanteLegal: "11.111.111-1",
     concesionario: "Comercial Los Pinos",
     solicitanteCopec: "Jefatura de zona",
+    solicitantePersonaId: "12",
     detalleEditable: {
       antecedentesRequeridos: [
         { id: "bg-n2-1", nivel: "N2", padreId: null, expandido: true, antecedente: "Solicitud de patente", obligatorio: true, responsable: "Claudio Doñas", responsableId: "1", estado: "Pendiente", fechaCarga: "—", archivo: "—" },
