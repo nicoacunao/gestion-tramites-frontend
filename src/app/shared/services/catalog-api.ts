@@ -1,7 +1,56 @@
 import { Injectable } from "@angular/core";
-import { map } from "rxjs";
+import { map, Observable, shareReplay } from "rxjs";
 import { ApiBaseService } from "./api-base";
 import { CatalogStation, ManagementTypeNode, StageCatalogItem } from "./api-models";
+
+/** Persona seleccionable como jefatura: el ID se guarda y el nombre se muestra. */
+export interface PersonaJefatura {
+  id: string;
+  nombre: string;
+}
+
+/** Personas por rol, obtenidas de las jefaturas asignadas a estaciones. */
+export interface JefaturasEstaciones {
+  /** Personas con rol `JEFE ZONA`. */
+  jefesZona: PersonaJefatura[];
+  /** Personas con rol `JEFE COMERCIAL`. */
+  jefesComerciales: PersonaJefatura[];
+}
+
+type JefaturasDeEstacion = Pick<
+  CatalogStation,
+  "zoneManagerId" | "zoneManager" | "commercialManagerId" | "commercialManager"
+>;
+
+function personasUnicas(
+  pares: ReadonlyArray<readonly [id: string | null, nombre: string | null]>,
+): PersonaJefatura[] {
+  const porId = new Map<string, string>();
+  for (const [id, nombre] of pares) {
+    if (!id || porId.has(id)) continue;
+    porId.set(id, nombre?.trim() || `Persona ${id}`);
+  }
+  return [...porId]
+    .map(([id, nombre]) => ({ id, nombre }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }) || a.id.localeCompare(b.id));
+}
+
+/**
+ * Jefes de zona y jefes comerciales distintos (por ID) de las estaciones,
+ * ordenados por nombre. El backend no lista personas, así que esta es la
+ * fuente disponible: solo aparecen las personas asignadas a alguna estación.
+ * El rol queda garantizado porque el backend lo valida al asignar cada ID.
+ */
+export function jefaturasDesdeEstaciones(
+  estaciones: readonly JefaturasDeEstacion[],
+): JefaturasEstaciones {
+  return {
+    jefesZona: personasUnicas(estaciones.map((e) => [e.zoneManagerId, e.zoneManager] as const)),
+    jefesComerciales: personasUnicas(
+      estaciones.map((e) => [e.commercialManagerId, e.commercialManager] as const),
+    ),
+  };
+}
 
 /** Filtros de `GET /catalogos/management-types`. */
 export interface ManagementTypeFilters {
@@ -15,6 +64,29 @@ export interface ManagementTypeFilters {
 export class CatalogApiService extends ApiBaseService {
   catalogStations() {
     return this.get<CatalogStation[]>("/catalogos/items");
+  }
+
+  private jefaturasCache?: Observable<JefaturasEstaciones>;
+
+  /**
+   * Jefaturas seleccionables, derivadas de `GET /catalogos/items` (todas las
+   * estaciones, sin paginar). Se consulta una vez y se comparte entre vistas;
+   * si falla, el siguiente llamado vuelve a intentarlo.
+   */
+  jefaturas(): Observable<JefaturasEstaciones> {
+    this.jefaturasCache ??= this.catalogStations().pipe(
+      map(jefaturasDesdeEstaciones),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    return this.jefaturasCache;
+  }
+
+  /**
+   * Descarta las jefaturas guardadas, por ejemplo tras una importación que
+   * pudo crear personas o tras reasignar jefaturas de una estación.
+   */
+  invalidarJefaturas(): void {
+    this.jefaturasCache = undefined;
   }
 
   /** Catálogo de tipos de gestión, opcionalmente filtrado por nivel y obligatoriedad. */
