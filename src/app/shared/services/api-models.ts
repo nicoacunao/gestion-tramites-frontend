@@ -126,7 +126,13 @@ export interface ManagementContract {
   stationName?: string | null;
   legalName?: string | null;
   responsibleName?: string | null;
+  /** Comuna de la estación según el OpenAPI. */
   commune?: string | null;
+  /**
+   * Comuna de la estación tal como la envía hoy el backend (`e.comuna`), aunque
+   * el OpenAPI declare `commune`. Se leen ambas.
+   */
+  comuna?: string | null;
   address?: string | null;
   legalRut?: string | null;
   legalRepresentative?: string | null;

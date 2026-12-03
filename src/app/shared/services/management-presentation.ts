@@ -1,10 +1,54 @@
 import { Tramite } from "../../features/tramites/models/tramite";
-import { ManagementContract, TrafficLight } from "./api-models";
+import { BackendBackground, ManagementContract, ManagementTypeNode, TrafficLight } from "./api-models";
 
 /** Texto para datos que la gestión no tiene registrados. */
 export const SIN_REGISTRAR = "Sin registrar";
 /** Texto para fechas opcionales vacías. */
 export const SIN_ESPECIFICAR = "Sin especificar";
+/** Trámite específico cuando la gestión incluye todas las gestiones (N2) de su tipo. */
+export const TRAMITE_COMPLETO = "Trámite completo";
+
+/** Tipo de trámite (N1) y trámite específico (N2) de una gestión. */
+export interface ResumenTipoGestion {
+  tipoTramite: string;
+  tramiteEspecifico: string;
+}
+
+/**
+ * Separa el tipo de trámite y el trámite específico a partir de los
+ * antecedentes de la gestión (`GET /gestiones/items/{id}/backgrounds`).
+ * `managementTypeName` no sirve para esto: junta todos los niveles en un texto.
+ *
+ * - Tipo: el antecedente de nivel `N1`.
+ * - Específico: «Trámite completo» si están todas las gestiones `N2`
+ *   obligatorias que el catálogo define para ese tipo; si no, sus nombres.
+ *   Sin catálogo (`null`) no se puede confirmar que estén todas, así que se
+ *   listan los nombres.
+ *
+ * Devuelve `null` si la gestión no tiene antecedente `N1`.
+ */
+export function resumenTipoGestion(
+  antecedentes: readonly BackendBackground[],
+  catalogo: readonly ManagementTypeNode[] | null,
+): ResumenTipoGestion | null {
+  const tipo = antecedentes.find(({ level }) => level === "N1");
+  if (!tipo) return null;
+
+  const gestiones = antecedentes.filter(({ level, required }) => level === "N2" && required);
+  const seleccionadas = new Set(gestiones.map(({ managementTypeId }) => managementTypeId));
+  const delCatalogo = (catalogo ?? []).filter(
+    (nodo) => nodo.parentId === tipo.managementTypeId && nodo.level === 2 && nodo.required,
+  );
+  const completo = delCatalogo.length > 0 && delCatalogo.every(({ id }) => seleccionadas.has(id));
+  const nombres = [...new Set(gestiones.map(({ managementTypeName }) => managementTypeName.trim()))]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+  return {
+    tipoTramite: texto(tipo.managementTypeName),
+    tramiteEspecifico: completo ? TRAMITE_COMPLETO : nombres.join(", ") || SIN_REGISTRAR,
+  };
+}
 
 const ETIQUETAS_SEMAFORO: Record<TrafficLight, string> = {
   "al-dia": "Al día",
@@ -79,7 +123,8 @@ export function gestionATramite(item: ManagementContract): Tramite {
     descripcion: tipo,
     estacionServicio: texto(item.stationName ?? item.legalName, item.stationId),
     razonSocial: texto(item.legalName),
-    comuna: texto(item.commune),
+    // La comuna es la de la estación; el backend la envía como `comuna` aunque el contrato diga `commune`.
+    comuna: texto(item.commune ?? item.comuna),
     direccion: texto(item.address),
     rutRazonSocial: texto(item.legalRut),
     representanteLegal: texto(item.legalRepresentative),

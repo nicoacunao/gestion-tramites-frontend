@@ -48,12 +48,19 @@ import {
   MANAGEMENT_STATUSES,
   ManagementPriority,
   ManagementStatus,
+  ManagementTypeNode,
   ManagementWrite,
   StageCatalogItem,
   StageStatus,
 } from "../../shared/services/api-models";
 import { FILE_MAX_BYTES, FilesApiService, nombreDeArchivo } from "../../shared/services/files-api";
-import { fechaIsoAVista, fechaVistaAIso, gestionATramite } from "../../shared/services/management-presentation";
+import {
+  fechaIsoAVista,
+  fechaVistaAIso,
+  gestionATramite,
+  ResumenTipoGestion,
+  resumenTipoGestion,
+} from "../../shared/services/management-presentation";
 import { ApiClientError, mensajeDeError } from "../../shared/services/api-base";
 import { BitacoraApiService, LOG_COMMENT_MAX, LOG_TITLE_MAX } from "../../shared/services/bitacora-api";
 import { CatalogApiService, opcionesJefatura, PersonaJefatura } from "../../shared/services/catalog-api";
@@ -164,6 +171,7 @@ export class TramiteDetalle {
     }
 
     this._tramiteId = tramiteId;
+    this.resumenTipo = null;
     this.cargandoDetalle = Boolean(tramiteId && this.managementApi);
     this.erroresCarga = [];
     this.mensajeArchivo = "";
@@ -194,7 +202,7 @@ export class TramiteDetalle {
             this.cancelarCargaDetalle();
             return;
           }
-          this.tramite = tramite;
+          this.tramite = this.resumenTipo ? { ...tramite, ...this.resumenTipo } : tramite;
           this.cargarDatosEditables();
           if (this.visible) {
             this.registrarUltimaRevision();
@@ -281,6 +289,14 @@ export class TramiteDetalle {
     @Optional() private readonly changeDetectorRef: ChangeDetectorRef | null = null,
     @Optional() private readonly filesApi: FilesApiService | null = null,
   ) {}
+
+  /** Tipo (N1) y trámite específico (N2) calculados desde los antecedentes. */
+  private resumenTipo: ResumenTipoGestion | null = null;
+
+  private aplicarResumenTipo(resumen: ResumenTipoGestion | null): void {
+    this.resumenTipo = resumen;
+    if (this.tramite && resumen) this.tramite = { ...this.tramite, ...resumen };
+  }
 
   private aplicarAntecedentesBackend(items: BackendBackground[]): void {
     // El N1 es el tipo principal de la gestión (ya visible en la cabecera).
@@ -592,8 +608,17 @@ export class TramiteDetalle {
       error: () => this.agregarErrorCarga("No fue posible cargar la lista de responsables."),
     });
     this.cargarSolicitantes();
-    this.managementApi.backgrounds(apiId).pipe(finalize(() => this.finalizarCargaDetalle())).subscribe({
-      next: (items) => this.aplicarAntecedentesBackend(items),
+    // El catálogo de tipos solo sirve para saber si el trámite es completo; si falla, se listan las gestiones.
+    const tipos: Observable<ManagementTypeNode[] | null> = this.catalogApi
+      ? this.catalogApi.managementTypes().pipe(catchError(() => of(null)))
+      : of(null);
+    forkJoin({ items: this.managementApi.backgrounds(apiId), tipos }).pipe(
+      finalize(() => this.finalizarCargaDetalle()),
+    ).subscribe({
+      next: ({ items, tipos: catalogoTipos }) => {
+        this.aplicarAntecedentesBackend(items);
+        this.aplicarResumenTipo(resumenTipoGestion(items, catalogoTipos));
+      },
       error: (error: unknown) => this.agregarErrorCarga(mensajeDeError(error, "No fue posible cargar los antecedentes.")),
     });
     // El catálogo de etapas es complementario: si falla, se muestran las etapas de la gestión.
@@ -799,6 +824,8 @@ export class TramiteDetalle {
         // (responsable, semáforo…); se conserva lo editable de esta vista.
         const actualizado: Tramite = {
           ...gestionATramite(gestionGuardada),
+          // La respuesta trae `managementTypeName` combinado; se conserva el tipo y el específico ya calculados.
+          ...this.resumenTipo,
           fechaUltimaRevision: fechaRevision,
           detalleEditable: tramiteActualizado.detalleEditable,
         };

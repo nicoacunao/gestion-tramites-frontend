@@ -5,6 +5,7 @@ import {
   BackendStage,
   BackendUser,
   ManagementContract,
+  ManagementTypeNode,
   StageCatalogItem,
 } from "../../shared/services/api-models";
 import { CatalogApiService, JefaturasEstaciones } from "../../shared/services/catalog-api";
@@ -72,6 +73,13 @@ const etapas: BackendStage[] = [
   },
 ];
 
+/** El tipo `t1` (N1 de la gestión) tiene dos gestiones N2; la gestión incluye solo `t2`. */
+const tiposCatalogo: ManagementTypeNode[] = [
+  { id: "t1", parentId: null, scopeId: "10", name: "Patente comercial", level: 1, required: true },
+  { id: "t2", parentId: "t1", scopeId: null, name: "Solicitud de patente", level: 2, required: true },
+  { id: "t9", parentId: "t1", scopeId: null, name: "Renovación", level: 2, required: true },
+];
+
 const jefaturas: JefaturasEstaciones = {
   jefesZona: [{ id: "8", nombre: "Ana Pérez" }, { id: "12", nombre: "Rosa Díaz" }],
   jefesComerciales: [],
@@ -81,6 +89,7 @@ function crear(extra: {
   files?: Partial<FilesApiService>;
   management?: Partial<ManagementApiService>;
   jefaturas?: () => Observable<JefaturasEstaciones>;
+  tipos?: () => Observable<ManagementTypeNode[]>;
 } = {}) {
   const management = {
     management: vi.fn(() => of(gestion)),
@@ -100,7 +109,8 @@ function crear(extra: {
     management as unknown as ManagementApiService,
     { cachedUsers: () => of(usuarios) } as unknown as IdentityApiService,
     null,
-    { stageCatalog: () => of(catalogo), jefaturas: extra.jefaturas ?? (() => of(jefaturas)) } as unknown as CatalogApiService,
+    { stageCatalog: () => of(catalogo), jefaturas: extra.jefaturas ?? (() => of(jefaturas)),
+      managementTypes: extra.tipos ?? (() => of(tiposCatalogo)) } as unknown as CatalogApiService,
     null,
     (extra.files ?? null) as FilesApiService | null,
   );
@@ -121,6 +131,27 @@ describe("TramiteDetalle con API", () => {
     expect(detalle.antecedentesRequeridos[1]).toMatchObject({ archivo: "plano.pdf", fechaCarga: "02-07-2026" });
     expect(detalle.antecedentesComplementarios.map(({ tipoDocumento }) => tipoDocumento)).toEqual(["Informe complementario"]);
     expect(detalle.antecedentesRequeridosVisibles).toHaveLength(2);
+  });
+
+  it("separa el tipo de trámite (N1) del trámite específico (N2)", () => {
+    const { detalle } = crear();
+
+    expect(detalle.tramite).toMatchObject({ tipoTramite: "Patente comercial", tramiteEspecifico: "Solicitud de patente" });
+  });
+
+  it("muestra «Trámite completo» si la gestión incluye todas las gestiones N2 del tipo y lo conserva al guardar", () => {
+    const { detalle, management } = crear({
+      tipos: () => of(tiposCatalogo.filter(({ id }) => id !== "t9")),
+      management: { updateManagement: vi.fn(() => of({ ...gestion, status: "Observado" as const })) },
+    });
+    expect(detalle.tramite?.tramiteEspecifico).toBe("Trámite completo");
+
+    detalle.iniciarEdicionCabecera();
+    detalle.cabecera.estado = "Observado";
+    detalle.guardarCambios();
+
+    expect(management.updateManagement).toHaveBeenCalled();
+    expect(detalle.tramite).toMatchObject({ estado: "Observado", tipoTramite: "Patente comercial", tramiteEspecifico: "Trámite completo" });
   });
 
   it("combina las etapas de la gestión con el catálogo", () => {

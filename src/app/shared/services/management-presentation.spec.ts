@@ -1,7 +1,7 @@
 import { of } from "rxjs";
-import { ManagementContract } from "./api-models";
+import { BackendBackground, ManagementContract, ManagementTypeNode } from "./api-models";
 import { ManagementApiService } from "./management-api";
-import { fechaIsoAVista, gestionATramite } from "./management-presentation";
+import { fechaIsoAVista, gestionATramite, resumenTipoGestion, TRAMITE_COMPLETO } from "./management-presentation";
 import { TramitesMock } from "./tramites-mock";
 
 const completa: ManagementContract = {
@@ -98,6 +98,12 @@ describe("gestionATramite", () => {
     });
   });
 
+  it("toma la comuna de la estación desde `comuna`, como la envía hoy el backend", () => {
+    const { commune: _omitida, ...sinCommune } = completa;
+    expect(gestionATramite({ ...sinCommune, comuna: "La Calera" }).comuna).toBe("La Calera");
+    expect(gestionATramite({ ...completa, comuna: "Otra" }).comuna).toBe("Concón");
+  });
+
   it("acepta los alias en español cuando faltan los campos en inglés", () => {
     const tramite = gestionATramite({ ...minima, codigo: "N2-SAN-001", nivel: "N2", semaforo: "atrasado", semaforoEtiqueta: "Atrasado" });
 
@@ -122,5 +128,51 @@ describe("TramitesMock", () => {
     expect(api.managements).toHaveBeenCalledWith(true);
     expect(codigos).toEqual(["N1-MUN-004", "Gestión 16"]);
     expect(servicio.obtenerPorId(16)?.codigo).toBe("Gestión 16");
+  });
+});
+
+describe("resumenTipoGestion", () => {
+  function antecedente(id: string, managementTypeId: string, level: string, managementTypeName: string, required = true): BackendBackground {
+    return {
+      id, managementId: "15", parentManagementBackgroundId: level === "N1" ? null : "a1", managementTypeId,
+      backgroundId: managementTypeId, managementTypeName, level, required, responsibleUserId: "3",
+      status: "Pendiente", fileReference: null, uploadedAt: "2026-07-02T10:00:00Z",
+    };
+  }
+  const catalogo: ManagementTypeNode[] = [
+    { id: "1", parentId: null, scopeId: "10", name: "PATENTE COMERCIAL", level: 1, required: true },
+    { id: "2", parentId: "1", scopeId: null, name: "Solicitud de patente EDS", level: 2, required: true },
+    { id: "3", parentId: "1", scopeId: null, name: "Documentación extraordinaria", level: 2, required: true },
+    { id: "9", parentId: "1", scopeId: null, name: "Plano", level: 3, required: true },
+    { id: "20", parentId: null, scopeId: "11", name: "OTRO TIPO", level: 1, required: true },
+    { id: "21", parentId: "20", scopeId: null, name: "Otra gestión", level: 2, required: true },
+  ];
+  const n1 = antecedente("a1", "1", "N1", "PATENTE COMERCIAL");
+  const eds = antecedente("a2", "2", "N2", "Solicitud de patente EDS");
+  const doc = antecedente("a3", "3", "N2", "Documentación extraordinaria");
+
+  it("indica trámite completo si están todas las gestiones N2 del tipo", () => {
+    expect(resumenTipoGestion([n1, eds, doc, antecedente("a9", "9", "N3", "Plano")], catalogo)).toEqual({
+      tipoTramite: "PATENTE COMERCIAL",
+      tramiteEspecifico: TRAMITE_COMPLETO,
+    });
+  });
+
+  it("lista solo las gestiones N2 elegidas, sin repetir el tipo ni incluir complementarios", () => {
+    expect(resumenTipoGestion([n1, eds, antecedente("a4", "40", "N2", "Informe complementario", false)], catalogo)).toEqual({
+      tipoTramite: "PATENTE COMERCIAL",
+      tramiteEspecifico: "Solicitud de patente EDS",
+    });
+  });
+
+  it("sin catálogo lista las gestiones porque no puede confirmar que estén todas", () => {
+    expect(resumenTipoGestion([n1, doc, eds], null)).toEqual({
+      tipoTramite: "PATENTE COMERCIAL",
+      tramiteEspecifico: "Documentación extraordinaria, Solicitud de patente EDS",
+    });
+  });
+
+  it("devuelve null si la gestión no tiene antecedente N1", () => {
+    expect(resumenTipoGestion([eds], catalogo)).toBeNull();
   });
 });
