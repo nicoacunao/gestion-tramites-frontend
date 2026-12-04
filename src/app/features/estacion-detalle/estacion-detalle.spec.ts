@@ -4,7 +4,7 @@ import { ApiClientError } from "../../shared/services/api-base";
 import { BackendStation, CatalogStation } from "../../shared/services/api-models";
 import { CatalogApiService, JefaturasEstaciones, opcionesJefatura } from "../../shared/services/catalog-api";
 import { StationApiService } from "../../shared/services/station-api";
-import { EstacionDetalle } from "./estacion-detalle";
+import { EstacionDetalle, etiquetaEstadoEstacion, severidadEstadoEstacion } from "./estacion-detalle";
 
 const resumen: BackendStation = {
   stationId: "1001",
@@ -53,6 +53,16 @@ describe("opcionesJefatura", () => {
     const personas = [{ id: "3", nombre: "Ana Pérez" }];
     expect(opcionesJefatura(personas, "3", "Ana Pérez")).toEqual(personas);
     expect(opcionesJefatura(personas, null, null)).toEqual(personas);
+  });
+});
+
+describe("estado de la estación", () => {
+  it("muestra solo Activa (verde) o Inactiva (rojo)", () => {
+    expect([etiquetaEstadoEstacion("Activa"), severidadEstadoEstacion("Activa")]).toEqual(["Activa", "success"]);
+    for (const valor of ["Inactiva", "No activa", "No", " no "]) {
+      expect([etiquetaEstadoEstacion(valor), severidadEstadoEstacion(valor)]).toEqual(["Inactiva", "danger"]);
+    }
+    expect([etiquetaEstadoEstacion(null), severidadEstadoEstacion(null)]).toEqual(["Sin estado", "secondary"]);
   });
 });
 
@@ -106,6 +116,18 @@ describe("EstacionDetalle", () => {
 
     expect(catalogApi.invalidarJefaturas).toHaveBeenCalledTimes(1);
     expect(componente.estacion).toEqual(respuesta);
+    expect(componente.hayCambios).toBe(false);
+  });
+
+  it("un estado \"No activa\" se edita como Inactiva sin marcar cambios", () => {
+    const { componente } = crear();
+    componente.estacion = null;
+    componente.resumen = { ...resumen, estado: "No activa" };
+    (componente as unknown as { establecerEstacion(e: CatalogStation): void })
+      .establecerEstacion({ ...detalle, estado: "No activa" });
+
+    expect(componente.edicion.estado).toBe("Inactiva");
+    expect(componente.opcionesEstado).toEqual(["Activa", "Inactiva"]);
     expect(componente.hayCambios).toBe(false);
   });
 

@@ -366,7 +366,7 @@
 
           @if (stationsInitialLoading) {
           <div class="stations-skeleton" role="status" aria-label="Cargando estaciones">
-            @for (row of [1, 2, 3, 4, 5]; track row) {
+            @for (row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track row) {
             <div class="stations-skeleton-row">
               <p-skeleton width="5rem" height="0.8rem" />
               <p-skeleton width="10rem" height="0.8rem" />
@@ -407,6 +407,8 @@
               [totalRecords]="stationsTotal"
               [first]="(stationsPage - 1) * stationPageSize"
               [rows]="stationPageSize"
+              [rowsPerPageOptions]="stationPageSizeOptions"
+              paginatorDropdownAppendTo="body"
               [showCurrentPageReport]="true"
               currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} estaciones"
               dataKey="stationId"
@@ -435,7 +437,7 @@
                   <td>{{ station.address }}</td>
                   <td>{{ station.comuna }}</td>
                   <td>{{ station.zoneManager || "—" }}</td>
-                  <td><p-tag [value]="station.estado || 'Sin estado'" [severity]="stationStatusSeverity(station.estado)" /></td>
+                  <td><p-tag [value]="stationStatusLabel(station.estado)" [severity]="stationStatusSeverity(station.estado)" /></td>
                 </tr>
               </ng-template>
               <ng-template #emptymessage><tr><td colspan="6">No hay estaciones para mostrar.</td></tr></ng-template>

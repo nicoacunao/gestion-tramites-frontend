@@ -189,7 +189,16 @@ describe("Home › Estaciones", () => {
     expect(componente.stationsLoading).toBe(true);
     expect(componente.stationsInitialLoading).toBe(false);
     expect(componente.stations).toHaveLength(1);
-    expect(stations).toHaveBeenLastCalledWith(2, 5);
+    expect(stations).toHaveBeenLastCalledWith(2, 10);
+  });
+
+  it("al cambiar los resultados por página vuelve a la primera página con el nuevo tamaño", () => {
+    const { componente } = crear();
+    respuestas[0].next(pagina(1));
+
+    componente.onStationsPage({ first: 0, rows: 25 });
+    expect(componente.stationPageSize).toBe(25);
+    expect(stations).toHaveBeenLastCalledWith(1, 25);
   });
 
   it("permite reintentar la página que falló", () => {
@@ -200,7 +209,7 @@ describe("Home › Estaciones", () => {
 
     componente.retryStations();
     expect(stations).toHaveBeenCalledTimes(2);
-    expect(stations).toHaveBeenLastCalledWith(1, 5);
+    expect(stations).toHaveBeenLastCalledWith(1, 10);
   });
 
   it("rechaza archivos de más de 10 MB antes de enviarlos", () => {
@@ -232,7 +241,7 @@ describe("Home › Estaciones", () => {
     expect(componente.importDialogVisible).toBe(true);
     expect(componente.importResult?.rejectedRows).toEqual([{ row: 4, message: "EDS duplicado: 1001." }]);
     expect(add).not.toHaveBeenCalled();
-    expect(stations).toHaveBeenLastCalledWith(1, 5);
+    expect(stations).toHaveBeenLastCalledWith(1, 10);
   });
 
   it("muestra las filas de details.errors cuando ninguna fila es válida", () => {

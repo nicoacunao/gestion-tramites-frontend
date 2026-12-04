@@ -30,14 +30,31 @@ import { StationApiService } from "../../shared/services/station-api";
 /** Estados que se pueden asignar a una estación desde el detalle. */
 export const ESTADOS_ESTACION = ["Activa", "Inactiva"] as const;
 
+export type EstadoEstacion = (typeof ESTADOS_ESTACION)[number];
+
+/**
+ * Reduce los textos que llegan del backend a los dos estados de una estación.
+ * "No" (valor por defecto de la importación) y "No activa" se tratan como "Inactiva".
+ */
+export function normalizarEstadoEstacion(estado: string | null | undefined): EstadoEstacion | null {
+  const normalizado = (estado ?? "").trim().toLowerCase();
+  if (normalizado === "activa") return "Activa";
+  if (normalizado === "inactiva" || normalizado === "no activa" || normalizado === "no") return "Inactiva";
+  return null;
+}
+
 export function severidadEstadoEstacion(
   estado: string | null | undefined,
-): "success" | "warn" | "danger" | "secondary" {
-  const normalizado = (estado ?? "").trim().toLowerCase();
-  if (normalizado === "activa" || normalizado === "no") return "success";
-  if (normalizado === "inactiva") return "danger";
-  if (normalizado.includes("pendiente")) return "warn";
+): "success" | "danger" | "secondary" {
+  const normalizado = normalizarEstadoEstacion(estado);
+  if (normalizado === "Activa") return "success";
+  if (normalizado === "Inactiva") return "danger";
   return "secondary";
+}
+
+/** Texto que se muestra en la etiqueta de estado. */
+export function etiquetaEstadoEstacion(estado: string | null | undefined): string {
+  return normalizarEstadoEstacion(estado) ?? (estado?.trim() || "Sin estado");
 }
 
 /** Campos que se pueden editar desde el detalle. Las jefaturas se editan por ID de persona. */
@@ -145,9 +162,15 @@ export class EstacionDetalle {
 
   /** Opciones de estado; incluye el valor actual si viene de la importación con otro texto. */
   get opcionesEstado(): string[] {
-    const actual = this.estacion?.estado?.trim();
+    const actual = this.estadoActual;
     const opciones: string[] = [...ESTADOS_ESTACION];
     return actual && !opciones.includes(actual) ? [...opciones, actual] : opciones;
+  }
+
+  /** Estado de la estación cargada, llevado a "Activa" / "Inactiva" cuando corresponde. */
+  private get estadoActual(): string {
+    const estado = this.estacion?.estado;
+    return normalizarEstadoEstacion(estado) ?? estado?.trim() ?? "";
   }
 
   /** `true` si los campos editables difieren de la estación cargada. */
@@ -155,7 +178,7 @@ export class EstacionDetalle {
     if (!this.estacion) return false;
 
     return (
-      this.edicion.estado.trim() !== this.estacion.estado
+      this.edicion.estado.trim() !== this.estadoActual
       || (this.edicion.zoneManagerId ?? null) !== this.estacion.zoneManagerId
       || (this.edicion.commercialManagerId ?? null) !== this.estacion.commercialManagerId
     );
@@ -244,7 +267,7 @@ export class EstacionDetalle {
     this.edicion = {
       zoneManagerId: estacion?.zoneManagerId ?? null,
       commercialManagerId: estacion?.commercialManagerId ?? null,
-      estado: estacion?.estado ?? "",
+      estado: normalizarEstadoEstacion(estacion?.estado) ?? estacion?.estado?.trim() ?? "",
     };
     this.actualizarOpcionesJefaturas();
   }

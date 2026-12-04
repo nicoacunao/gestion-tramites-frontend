@@ -39,7 +39,7 @@ import { CatalogApiService } from "../../shared/services/catalog-api";
 import { ManagementContract, ManagementTypeNode, TrafficLight, BackendStation, BackendStationPage, CatalogStation, ImportStationsResponse, StationImportRowError } from "../../shared/services/api-models";
 import { ManagementApiService } from "../../shared/services/management-api";
 import { StationApiService } from "../../shared/services/station-api";
-import { EstacionDetalle, severidadEstadoEstacion } from "../estacion-detalle/estacion-detalle";
+import { EstacionDetalle, etiquetaEstadoEstacion, severidadEstadoEstacion } from "../estacion-detalle/estacion-detalle";
 import { tipoNivel1 } from "../../shared/services/management-presentation";
 import { TiposTramitePanel } from "../../shared/components/tipos-tramite-panel/tipos-tramite-panel";
 
@@ -276,7 +276,8 @@ export class Home {
   tasksError = "";
   private tasksRequest?: Subscription;
   stations: BackendStation[] = [];
-  readonly stationPageSize = 5;
+  stationPageSize = 10;
+  readonly stationPageSizeOptions = [10, 25, 50];
   stationsTotal = 0;
   stationsPage = 1;
   private readonly stationPageCache = new Map<number, BackendStation[]>();
@@ -378,7 +379,16 @@ export class Home {
 
   onStationsPage(event: TablePageEvent): void {
     const pageSize = event.rows || this.stationPageSize;
-    this.loadStations(Math.floor(event.first / pageSize) + 1);
+    const page = Math.floor(event.first / pageSize) + 1;
+    if (pageSize !== this.stationPageSize) {
+      // Las páginas guardadas tienen el tamaño anterior: se descartan y se vuelve al inicio.
+      this.stationPageSize = pageSize;
+      this.stationPageCache.clear();
+      this.stationsPage = 1;
+      this.loadStations(1, true);
+      return;
+    }
+    this.loadStations(page);
   }
 
   /**
@@ -704,6 +714,10 @@ export class Home {
 
   hiddenImportRowsCount(rows: StationImportRowError[]): number {
     return Math.max(0, rows.length - IMPORT_ROWS_PREVIEW);
+  }
+
+  stationStatusLabel(status: string | null | undefined): string {
+    return etiquetaEstadoEstacion(status);
   }
 
   stationStatusSeverity(status: string | null | undefined) {
