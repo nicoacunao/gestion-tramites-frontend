@@ -65,6 +65,56 @@ describe("TramiteDetalle", () => {
     expect(componente.antecedentesRequeridos).toEqual(antecedentesCargados);
   });
 
+  it("cierra de inmediato cuando no hay cambios sin guardar", () => {
+    componente.visible = true;
+
+    componente.solicitarCierre();
+
+    expect(componente.confirmarCierreVisible).toBe(false);
+    expect(componente.visible).toBe(false);
+  });
+
+  it("pide confirmación al cerrar con datos generales modificados", () => {
+    componente.visible = true;
+    componente.iniciarEdicionCabecera();
+
+    expect(componente.tieneCambiosSinGuardar).toBe(false);
+
+    componente.cabecera.prioridad = componente.cabecera.prioridad === "Alta" ? "Baja" : "Alta";
+    componente.solicitarCierre();
+
+    expect(componente.confirmarCierreVisible).toBe(true);
+    expect(componente.visible).toBe(true);
+    expect(componente.seccionesConCambios).toBe("los datos generales");
+
+    componente.seguirEditando();
+    expect(componente.confirmarCierreVisible).toBe(false);
+    expect(componente.visible).toBe(true);
+  });
+
+  it("descarta los cambios y cierra al confirmar", () => {
+    componente.visible = true;
+    componente.iniciarEdicionCabecera();
+    componente.cabecera.prioridad = componente.cabecera.prioridad === "Alta" ? "Baja" : "Alta";
+    componente.solicitarCierre();
+
+    componente.descartarCambiosYCerrar();
+
+    expect(componente.editandoCabecera).toBe(false);
+    expect(componente.tieneCambiosSinGuardar).toBe(false);
+    expect(componente.visible).toBe(false);
+  });
+
+  it("navega entre las pestañas del detalle con las flechas", () => {
+    const evento = new KeyboardEvent("keydown", { key: "ArrowLeft" });
+
+    expect(componente.seccionActiva).toBe("etapas");
+
+    componente.manejarTeclaSeccion(evento, "etapas");
+
+    expect(componente.seccionActiva).toBe("bitacora");
+  });
+
   it("muestra el N2 real en la tabla y permite editarlo", () => {
     expect(componente.antecedentesRequeridos[0].nivel).toBe("N2");
   });

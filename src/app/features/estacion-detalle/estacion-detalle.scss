@@ -1,10 +1,9 @@
 /* Detalle de estación: mismo lenguaje visual que el detalle del trámite. */
 :host {
-  --detail-ink: #192736;
-  --detail-muted: #647486;
-  --detail-border: #d6dee6;
-  --detail-section: #173a59;
-  --detail-soft: #f2f5f7;
+  --detail-ink: var(--app-ink);
+  --detail-muted: var(--app-text-muted);
+  --detail-border: var(--app-border);
+  --detail-soft: var(--app-surface-sunken);
   display: contents;
 }
 
@@ -15,8 +14,8 @@
 .dialog-title {
   margin: 0;
   color: var(--detail-ink);
-  font-size: 21px;
-  font-weight: 700;
+  font-size: var(--app-fs-2xl);
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
@@ -25,8 +24,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px 22px;
+  gap: 20px;
+  padding: 20px 24px 28px;
   color: var(--detail-ink);
 }
 
@@ -41,27 +40,25 @@
 .general-card {
   overflow: hidden;
   border: 1px solid var(--detail-border);
-  border-radius: 8px;
-  background: #fff;
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
 }
 
 .general-card__header {
   display: flex;
-  min-height: 42px;
-  padding: 8px 14px;
+  min-height: 48px;
+  padding: 10px 18px;
   align-items: center;
   justify-content: space-between;
-  background: var(--detail-section);
-  color: #fff;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-ink);
   gap: 16px;
 
   h3 {
     margin: 0;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 750;
-    letter-spacing: 0.035em;
-    text-transform: uppercase;
+    color: var(--app-ink);
+    font-size: var(--app-fs-lg);
+    font-weight: 600;
   }
 }
 
@@ -75,6 +72,7 @@
 .general-card__title-icon {
   display: inline-flex;
   flex: 0 0 auto;
+  color: var(--app-primary);
 
   svg {
     width: 17px;
@@ -90,12 +88,12 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  color: rgb(255 255 255 / 80%);
+  color: var(--app-text-muted);
 
   &:hover,
   &:focus-visible {
-    background: rgb(255 255 255 / 14%) !important;
-    color: #fff;
+    background: var(--app-surface-sunken) !important;
+    color: var(--app-ink);
   }
 
   svg {
@@ -110,14 +108,14 @@
   strong {
     display: block;
     margin-bottom: 6px;
-    color: #1f2937;
-    font-size: 14px;
+    color: var(--app-ink);
+    font-size: var(--app-fs-md);
   }
 
   p {
     margin: 0;
-    color: #64748b;
-    font-size: 13px;
+    color: var(--app-text-muted);
+    font-size: var(--app-fs-sm);
     line-height: 1.5;
   }
 }
@@ -137,25 +135,23 @@
 
 .general-item {
   min-width: 0;
-  padding: 12px 14px;
-  background: #fff;
+  padding: 12px 18px;
+  background: var(--app-surface);
 
   dt,
   .general-item__label {
     display: block;
-    margin-bottom: 4px;
-    color: #6e7d8d;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.045em;
-    text-transform: uppercase;
+    margin-bottom: 2px;
+    color: var(--app-text-muted);
+    font-size: var(--app-fs-xs);
+    font-weight: 500;
   }
 
   dd {
     margin: 0;
-    color: #26384a;
-    font-size: 13px;
-    font-weight: 650;
+    color: var(--app-ink);
+    font-size: var(--app-fs-md);
+    font-weight: 500;
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
@@ -180,11 +176,11 @@
   padding: 10px 14px;
   align-items: center;
   justify-content: space-between;
-  border: 1px solid #c9dcf0;
-  border-radius: 8px;
-  background: #f2f7fd;
+  border: 1px solid var(--app-primary-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface-sunken);
   color: var(--app-primary-hover);
-  font-size: 13px;
+  font-size: var(--app-fs-sm);
   gap: 12px;
 
   p {
@@ -193,16 +189,16 @@
 }
 
 .detail-alert--error {
-  border-color: #f3c7c7;
-  background: #fff4f4;
-  color: #9f2d2d;
+  border-color: var(--app-danger-border);
+  background: var(--app-danger-soft);
+  color: var(--app-danger);
 }
 
 .detail-save-error {
   flex: 1 1 100%;
   margin: 0 0 8px;
-  color: #9f2d2d;
-  font-size: 13px;
+  color: var(--app-danger);
+  font-size: var(--app-fs-sm);
   text-align: left;
 }
 
@@ -212,8 +208,8 @@
   align-items: center;
   gap: 4px 8px;
   margin: 12px 0 0;
-  color: #9f2d2d;
-  font-size: 13px;
+  color: var(--app-danger);
+  font-size: var(--app-fs-sm);
 }
 
 .not-found {
@@ -221,9 +217,9 @@
   margin: 24px;
   padding: 24px;
   align-items: center;
-  border: 1px solid #f0d3d5;
-  border-radius: 10px;
-  background: #fff8f8;
+  border: 1px solid var(--app-danger-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
   gap: 12px;
 
   > span {
@@ -233,9 +229,9 @@
     flex: 0 0 auto;
     place-items: center;
     border-radius: 50%;
-    background: #f9e5e6;
-    color: #a83d45;
-    font-weight: 800;
+    background: var(--app-danger-border);
+    color: var(--app-danger);
+    font-weight: 600;
   }
 
   h3,
@@ -244,35 +240,35 @@
   }
 
   h3 {
-    font-size: 17px;
+    font-size: var(--app-fs-lg);
   }
 
   p {
     margin-top: 3px;
     color: var(--detail-muted);
-    font-size: 14px;
+    font-size: var(--app-fs-md);
   }
 }
 
 :host ::ng-deep .estacion-detail-dialog {
   max-height: 94vh;
-  border-radius: 10px;
+  border-radius: var(--app-radius-md);
 
   .p-button {
-    font-size: 14px;
+    font-size: var(--app-fs-md);
   }
 
   .p-dialog-header {
     padding: 14px 18px;
     border-bottom: 1px solid var(--detail-border);
-    background: #fff;
+    background: var(--app-surface);
   }
 
   .p-dialog-content {
     position: relative;
     min-height: 220px;
     padding: 0;
-    background: #eef2f5;
+    background: var(--app-surface-sunken);
   }
 
   &.is-loading .p-dialog-content {
@@ -286,7 +282,7 @@
     gap: 8px;
     padding: 12px 20px;
     border-top: 1px solid var(--detail-border);
-    background: #fff;
+    background: var(--app-surface);
   }
 }
 
@@ -299,7 +295,7 @@
 
 @media (max-width: 640px) {
   .dialog-title {
-    font-size: 18px;
+    font-size: var(--app-fs-lg);
   }
 
   .detail-content {

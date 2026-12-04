@@ -7,7 +7,9 @@ import {
   Input,
   Optional,
   Output,
+  QueryList,
   ViewChild,
+  ViewChildren,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { catchError, finalize, forkJoin, Observable, of, switchMap } from "rxjs";
@@ -15,11 +17,8 @@ import { ButtonDirective } from "primeng/button";
 import { DatePickerModule } from "primeng/datepicker";
 import { DialogModule } from "primeng/dialog";
 import { FileUploadModule } from "primeng/fileupload";
-import { InputGroupModule } from "primeng/inputgroup";
-import { InputGroupAddonModule } from "primeng/inputgroupaddon";
 import { InputTextModule } from "primeng/inputtext";
 import { UploadIcon } from "primeng/icons/upload";
-import { PanelModule } from "primeng/panel";
 import { ProgressBarModule } from "primeng/progressbar";
 import { SkeletonModule } from "primeng/skeleton";
 import { SelectModule } from "primeng/select";
@@ -93,6 +92,8 @@ interface OpcionResponsable {
 }
 
 /** Valores editables de una etapa, para detectar cambios antes de guardar. */
+type SeccionDetalle = "etapas" | "antecedentes" | "bitacora";
+
 interface ValoresEtapa {
   estado: string;
   fechaEstimada: string;
@@ -124,11 +125,8 @@ interface AntecedenteVisible<T extends AntecedenteConNivel> {
     DialogModule,
     FileUploadModule,
     FormsModule,
-    InputGroupModule,
-    InputGroupAddonModule,
     InputTextModule,
     UploadIcon,
-    PanelModule,
     ProgressBarModule,
     SkeletonModule,
     SelectModule,
@@ -169,6 +167,19 @@ export class TramiteDetalle {
   @Output() readonly tramiteActualizado = new EventEmitter<Tramite>();
   @ViewChild("archivoInput") archivoInput?: ElementRef<HTMLInputElement>;
   @ViewChild(BitacoraPanel) bitacoraPanel?: BitacoraPanel;
+  @ViewChildren("seccionTab") seccionTabs?: QueryList<ElementRef<HTMLButtonElement>>;
+
+  /** Secciones del detalle, en pestañas de carpeta bajo los datos generales. */
+  readonly secciones: ReadonlyArray<{ id: SeccionDetalle; titulo: string }> = [
+    { id: "etapas", titulo: "Etapas" },
+    { id: "antecedentes", titulo: "Antecedentes" },
+    { id: "bitacora", titulo: "Bitácora" },
+  ];
+  seccionActiva: SeccionDetalle = "etapas";
+  /** Aviso que se muestra al intentar cerrar con cambios sin guardar. */
+  confirmarCierreVisible = false;
+  /** Copia de la cabecera al empezar a editarla, para saber si cambió. */
+  private cabeceraInicial = "";
 
   @Input()
   set tramiteId(tramiteId: string | number | null) {
@@ -177,6 +188,8 @@ export class TramiteDetalle {
     }
 
     this._tramiteId = tramiteId;
+    this.seccionActiva = "etapas";
+    this.confirmarCierreVisible = false;
     this.resumenTipo = null;
     this.cargandoDetalle = Boolean(tramiteId && this.managementApi);
     this.erroresCarga = [];
@@ -485,7 +498,125 @@ export class TramiteDetalle {
   }
 
   cerrar(): void {
+    this.solicitarCierre();
+  }
+
+  /** Cierra el detalle; si hay cambios sin guardar, pide confirmación antes. */
+  solicitarCierre(): void {
+    if (this.cargandoDetalle || this.guardando) {
+      return;
+    }
+
+    if (this.tieneCambiosSinGuardar) {
+      this.confirmarCierreVisible = true;
+      return;
+    }
+
     this.actualizarVisibilidad(false);
+  }
+
+  /** Escape cierra el detalle, salvo que lo use un control abierto (lista, calendario). */
+  cerrarConEscape(event: Event): void {
+    if (event.defaultPrevented || this.confirmarCierreVisible || !this.visible) {
+      return;
+    }
+
+    event.preventDefault();
+    this.solicitarCierre();
+  }
+
+  seguirEditando(): void {
+    this.confirmarCierreVisible = false;
+  }
+
+  descartarCambiosYCerrar(): void {
+    this.restaurarCambios();
+    this.errorGuardado = "";
+    this.confirmarCierreVisible = false;
+    this.actualizarVisibilidad(false);
+  }
+
+  get cambiosEnCabecera(): boolean {
+    return this.editandoCabecera && JSON.stringify(this.cabecera) !== this.cabeceraInicial;
+  }
+
+  get cambiosEnEtapas(): boolean {
+    return this.etapasModificadas().length > 0;
+  }
+
+  get cambiosEnAntecedentes(): boolean {
+    return this.antecedentesModificados().length > 0;
+  }
+
+  get tieneCambiosSinGuardar(): boolean {
+    return this.cambiosEnCabecera || this.cambiosEnEtapas || this.cambiosEnAntecedentes;
+  }
+
+  /** Sin backend no hay valores originales para comparar: se permite guardar siempre. */
+  get puedeGuardar(): boolean {
+    return !this.guardando && !this.cargandoDetalle && (!this.managementApi || this.tieneCambiosSinGuardar);
+  }
+
+  /** Nombres de las secciones con cambios, para el aviso de cierre. */
+  get seccionesConCambios(): string {
+    const secciones = [
+      this.cambiosEnCabecera ? "los datos generales" : "",
+      this.cambiosEnEtapas ? "las etapas" : "",
+      this.cambiosEnAntecedentes ? "los antecedentes" : "",
+    ].filter(Boolean);
+
+    return secciones.length > 1
+      ? `${secciones.slice(0, -1).join(", ")} y ${secciones[secciones.length - 1]}`
+      : secciones[0] ?? "";
+  }
+
+  seccionTieneCambios(seccion: SeccionDetalle): boolean {
+    if (seccion === "etapas") return this.cambiosEnEtapas;
+    if (seccion === "antecedentes") return this.cambiosEnAntecedentes;
+    return false;
+  }
+
+  seleccionarSeccion(seccion: SeccionDetalle): void {
+    this.seccionActiva = seccion;
+  }
+
+  manejarTeclaSeccion(event: KeyboardEvent, seccion: SeccionDetalle): void {
+    const actual = this.secciones.findIndex(({ id }) => id === seccion);
+    const total = this.secciones.length;
+    const destinos: Record<string, number> = {
+      ArrowRight: (actual + 1) % total,
+      ArrowLeft: (actual - 1 + total) % total,
+      Home: 0,
+      End: total - 1,
+    };
+    const siguiente = destinos[event.key];
+
+    if (siguiente === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+    this.seleccionarSeccion(this.secciones[siguiente].id);
+    this.seccionTabs?.get(siguiente)?.nativeElement.focus();
+  }
+
+  /** Devuelve etapas, antecedentes y cabecera a los valores cargados del backend. */
+  private restaurarCambios(): void {
+    this.etapasGestion.forEach((etapa) => {
+      const original = this.etapasOriginales.get(etapa);
+      if (original) {
+        Object.assign(etapa, original);
+      }
+    });
+    [...this.antecedentesRequeridos, ...this.antecedentesComplementarios].forEach((item) => {
+      const original = this.antecedentesOriginales.get(item.id);
+      if (original) {
+        item.estado = original.estado;
+        item.responsableId = original.responsableId ?? undefined;
+      }
+    });
+    this.actualizarNombresResponsables();
+    this.cancelarEdicionCabecera();
   }
 
   seleccionarArchivo(event: Event): void {
@@ -714,6 +845,7 @@ export class TramiteDetalle {
       fechaApertura: this.fechaEditable(this.tramite.fechaApertura),
       fechaEstimada: this.fechaEditable(this.tramite.fechaEstimadaTermino),
     };
+    this.cabeceraInicial = JSON.stringify(this.cabecera);
     this.actualizarOpcionesSolicitante();
     this.erroresCabecera = {};
     this.editandoCabecera = true;

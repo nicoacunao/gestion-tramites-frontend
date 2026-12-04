@@ -1,7 +1,7 @@
 :host {
-  --log-ink: #182235;
-  --log-muted: #65758b;
-  --log-line: #dfe6ee;
+  --log-ink: var(--app-ink);
+  --log-muted: var(--app-text-muted);
+  --log-line: var(--app-border);
   --log-blue: var(--app-primary);
   display: block;
   color: var(--log-ink);
@@ -19,9 +19,9 @@
 
 .composer-card {
   padding: 18px;
-  border: 1px solid #d7e1ec;
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--app-primary-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
   box-shadow: 0 3px 12px rgb(27 53 83 / 5%);
 }
 
@@ -32,8 +32,8 @@
 
   h3 {
     margin: 0;
-    color: #263449;
-    font-size: 19px;
+    color: var(--app-ink);
+    font-size: var(--app-fs-xl);
     letter-spacing: -0.01em;
   }
 }
@@ -44,8 +44,8 @@
   height: 32px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 8px;
-  background: #eaf3fd;
+  border-radius: var(--app-radius-md);
+  background: var(--app-primary-soft);
   color: var(--app-primary);
 
   svg {
@@ -66,9 +66,9 @@ form {
   > label {
     display: block;
     margin-bottom: 7px;
-    color: #35465b;
-    font-size: 15px;
-    font-weight: 750;
+    color: var(--app-ink);
+    font-size: var(--app-fs-md);
+    font-weight: 600;
   }
 
   + .field-group {
@@ -80,34 +80,34 @@ input[type="text"],
 textarea {
   width: 100%;
   padding: 12px 13px;
-  border: 1px solid #cbd6e2;
-  border-radius: 8px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
   outline: none;
-  background: #fbfcfe;
-  color: #263449;
+  background: var(--app-surface);
+  color: var(--app-ink);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--app-fs-lg);
   line-height: 1.5;
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 
   &::placeholder {
-    color: #929dac;
+    color: var(--app-text-muted);
   }
 
   &:hover {
-    border-color: #aebdcd;
+    border-color: var(--app-text-muted);
   }
 
   &:focus {
     border-color: var(--app-primary);
-    background: #fff;
+    background: var(--app-surface);
     box-shadow: 0 0 0 3px rgb(29 99 173 / 12%);
   }
 
   &[aria-invalid="true"] {
-    border-color: #c8474f;
+    border-color: var(--app-danger-fill);
   }
 }
 
@@ -124,23 +124,23 @@ textarea {
   display: flex;
   margin-top: 6px;
   justify-content: flex-end;
-  color: #7a8798;
-  font-size: 13px;
+  color: var(--app-text-muted);
+  font-size: var(--app-fs-sm);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
 
 .composer-meta__count--warning {
-  color: #a86009;
-  font-weight: 750;
+  color: var(--app-warn);
+  font-weight: 600;
 }
 
 .form-message {
   display: flex;
   margin: 10px 0 0;
   align-items: center;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: var(--app-fs-md);
+  font-weight: 600;
   gap: 6px;
 
   svg {
@@ -155,11 +155,11 @@ textarea {
 }
 
 .form-message--error {
-  color: #b52f39;
+  color: var(--app-danger);
 }
 
 .form-message--success {
-  color: #147153;
+  color: var(--app-ok);
 }
 
 .composer-actions {
@@ -175,13 +175,13 @@ textarea {
   align-items: center;
   justify-content: center;
   border: 1px solid var(--app-primary-hover);
-  border-radius: 7px;
+  border-radius: var(--app-radius-sm);
   background: var(--log-blue);
-  color: #fff;
+  color: var(--app-surface);
   cursor: pointer;
   font: inherit;
-  font-size: 15px;
-  font-weight: 750;
+  font-size: var(--app-fs-md);
+  font-weight: 600;
   gap: 7px;
   transition:
     border-color 0.15s ease,
@@ -201,9 +201,9 @@ textarea {
   }
 
   &:disabled {
-    border-color: #cbd4de;
-    background: #dfe5ec;
-    color: #8b97a6;
+    border-color: var(--app-border);
+    background: var(--app-border);
+    color: var(--app-text-muted);
     cursor: not-allowed;
   }
 
@@ -218,14 +218,14 @@ textarea {
   gap: 10px;
   padding: 14px 0;
   color: var(--log-muted);
-  font-size: 13px;
+  font-size: var(--app-fs-sm);
 
   p { margin: 0; }
 }
 
 .history-state--error {
   justify-items: start;
-  color: #9f2d2d;
+  color: var(--app-danger);
 }
 
 .history-skeleton {
@@ -236,7 +236,7 @@ textarea {
   span {
     height: 10px;
     border-radius: 4px;
-    background: linear-gradient(90deg, #eef2f6 25%, #e2e8ef 50%, #eef2f6 75%);
+    background: linear-gradient(90deg, var(--app-surface-sunken) 25%, var(--app-border) 50%, var(--app-surface-sunken) 75%);
     background-size: 200% 100%;
     animation: history-skeleton 1.2s ease-in-out infinite;
   }
@@ -257,8 +257,8 @@ textarea {
 .secondary-button {
   padding: 6px 14px;
   border: 1px solid var(--log-blue);
-  border-radius: 8px;
-  background: #fff;
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
   color: var(--log-blue);
   font: inherit;
   font-weight: 600;
@@ -289,8 +289,8 @@ textarea {
 
   h3 {
     margin: 0;
-    color: #263449;
-    font-size: 19px;
+    color: var(--app-ink);
+    font-size: var(--app-fs-xl);
   }
 }
 
@@ -299,12 +299,12 @@ textarea {
   min-height: 25px;
   padding: 0 9px;
   align-items: center;
-  border: 1px solid #d4dee9;
+  border: 1px solid var(--app-border);
   border-radius: 999px;
-  background: #f7f9fc;
-  color: #64748a;
-  font-size: 13px;
-  font-weight: 750;
+  background: var(--app-surface-sunken);
+  color: var(--app-text-muted);
+  font-size: var(--app-fs-sm);
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -312,47 +312,47 @@ textarea {
   display: block;
   width: 14px;
   height: 14px;
-  border: 3px solid #fff;
+  border: 3px solid var(--app-surface);
   border-radius: 50%;
   background: var(--app-primary);
-  box-shadow: 0 0 0 2px #bad0e7;
+  box-shadow: 0 0 0 2px var(--app-primary-border);
 }
 
 .timeline-date {
   display: flex;
   padding-top: 10px;
   flex-direction: column;
-  color: #718095;
-  font-size: 14px;
+  color: var(--app-text-muted);
+  font-size: var(--app-fs-md);
   font-style: normal;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   text-align: right;
 
   strong {
-    color: #35465b;
-    font-size: 15px;
-    font-weight: 750;
+    color: var(--app-ink);
+    font-size: var(--app-fs-md);
+    font-weight: 600;
   }
 }
 
 .entry-card {
   padding: 14px 16px;
   border: 1px solid var(--log-line);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
   box-shadow: 0 2px 8px rgb(27 53 83 / 5%);
 
   > p {
     margin: 7px 0 0;
-    color: #3e4d61;
-    font-size: 15px;
+    color: var(--app-ink);
+    font-size: var(--app-fs-md);
     line-height: 1.55;
   }
 }
 
 .entry-card--automatic {
-  background: #f8fbfe;
+  background: var(--app-surface-sunken);
 }
 
 .entry-author {
@@ -360,18 +360,18 @@ textarea {
   min-width: 0;
   overflow: hidden;
   margin: 0 0 7px;
-  color: #59697d;
-  font-size: 13px;
-  font-weight: 750;
+  color: var(--app-text-muted);
+  font-size: var(--app-fs-sm);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .entry-type {
   margin: 0;
-  color: #263449;
-  font-size: 15px;
-  font-weight: 800;
+  color: var(--app-ink);
+  font-size: var(--app-fs-md);
+  font-weight: 600;
   line-height: 1.35;
 }
 
@@ -397,7 +397,7 @@ textarea {
 
   .p-timeline-event-connector {
     width: 2px;
-    background: #d8e2ec;
+    background: var(--app-border);
   }
 
   .p-timeline-event-content {
@@ -432,10 +432,10 @@ textarea {
   }
 
   .timeline-date {
-    font-size: 12px;
+    font-size: var(--app-fs-xs);
 
     strong {
-      font-size: 13px;
+      font-size: var(--app-fs-sm);
     }
   }
 }
@@ -449,9 +449,9 @@ textarea {
   .composer-card {
     padding: 14px;
     border: 0;
-    border-bottom: 1px solid #dce3e9;
+    border-bottom: 1px solid var(--app-border);
     border-radius: 0;
-    background: #f2f5f7;
+    background: var(--app-surface-sunken);
     box-shadow: none;
   }
 
@@ -459,14 +459,14 @@ textarea {
     gap: 8px;
 
     h3 {
-      font-size: 15px;
+      font-size: var(--app-fs-md);
     }
   }
 
   .section-heading__icon {
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: var(--app-radius-sm);
     background: #e2f0f3;
     color: #0c6b80;
 
@@ -490,7 +490,7 @@ textarea {
 
     > label {
       margin-bottom: 5px;
-      font-size: 12px;
+      font-size: var(--app-fs-xs);
     }
 
     + .field-group {
@@ -504,8 +504,8 @@ textarea {
     height: 40px;
     padding: 9px 10px;
     border-radius: 5px;
-    background: #fff;
-    font-size: 13px;
+    background: var(--app-surface);
+    font-size: var(--app-fs-sm);
     line-height: 1.35;
   }
 
@@ -515,7 +515,7 @@ textarea {
 
   .composer-meta {
     margin-top: 4px;
-    font-size: 11px;
+    font-size: var(--app-fs-xs);
   }
 
   .form-message {
@@ -535,7 +535,7 @@ textarea {
     border-color: #0a5f73;
     border-radius: 5px;
     background: #0c6b80;
-    font-size: 12px;
+    font-size: var(--app-fs-xs);
     white-space: nowrap;
 
     &:hover:not(:disabled) {
@@ -552,49 +552,49 @@ textarea {
     min-height: 44px;
     padding: 10px 14px;
     margin: 0;
-    border-bottom: 1px solid #dce3e9;
-    background: #fff;
+    border-bottom: 1px solid var(--app-border);
+    background: var(--app-surface);
 
     h3 {
-      font-size: 15px;
+      font-size: var(--app-fs-md);
     }
   }
 
   .history-count {
     min-height: 23px;
     border-radius: 999px;
-    background: #f2f5f7;
-    font-size: 11px;
+    background: var(--app-surface-sunken);
+    font-size: var(--app-fs-xs);
   }
 
   .entry-card {
     display: block;
     padding: 14px 16px;
-    border: 1px solid #d8e1e9;
-    border-radius: 8px;
-    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-md);
+    background: var(--app-surface);
     box-shadow: 0 2px 8px rgb(27 53 83 / 5%);
 
     > p {
       margin: 7px 0 0;
-      color: #46566b;
-      font-size: 13px;
+      color: var(--app-ink);
+      font-size: var(--app-fs-sm);
       line-height: 1.5;
     }
   }
 
   .entry-card--automatic {
-    background: #f8fbfc;
+    background: var(--app-primary-soft);
   }
 
   .entry-author {
     margin-bottom: 7px;
-    color: #59697d;
-    font-size: 12px;
+    color: var(--app-text-muted);
+    font-size: var(--app-fs-xs);
   }
 
   .entry-type {
-    font-size: 14px;
+    font-size: var(--app-fs-md);
   }
 }
 
@@ -620,7 +620,7 @@ textarea {
   }
 
   .p-timeline-event-connector {
-    background: #cfdbe5;
+    background: var(--app-border);
   }
 
   .p-timeline-event-content {
@@ -640,10 +640,10 @@ textarea {
 
 :host(.bitacora-panel--compact) .timeline-date {
   padding-top: 0;
-  font-size: 11px;
+  font-size: var(--app-fs-xs);
 
   strong {
-    font-size: 12px;
+    font-size: var(--app-fs-xs);
   }
 }
 

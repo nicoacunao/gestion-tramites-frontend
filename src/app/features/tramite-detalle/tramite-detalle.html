@@ -3,10 +3,10 @@
   [visible]="visible"
   (visibleChange)="actualizarVisibilidad($event)"
   [modal]="true"
-  [dismissableMask]="!cargandoDetalle"
-  [closeOnEscape]="!cargandoDetalle"
-  [closable]="!cargandoDetalle"
-  closeAriaLabel="Cerrar detalle del trámite"
+  [dismissableMask]="false"
+  [closeOnEscape]="false"
+  [closable]="false"
+  (keydown.escape)="cerrarConEscape($event)"
   [draggable]="false"
   [resizable]="false"
   [blockScroll]="true"
@@ -23,7 +23,6 @@
       </span>
 
       <div class="dialog-title__content">
-        <span class="dialog-title__eyebrow">Detalle del trámite</span>
         <div class="dialog-title__heading">
           <h2>{{ tramite?.codigo || codigo || tramiteId }}</h2>
           @if (tramite && !cargandoDetalle) {
@@ -42,6 +41,17 @@
         }
       </div>
     </div>
+    <button
+      type="button"
+      class="dialog-close"
+      aria-label="Cerrar detalle del trámite"
+      [disabled]="cargandoDetalle || guardando"
+      (click)="solicitarCierre()"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="m6 6 12 12M18 6 6 18"></path>
+      </svg>
+    </button>
   </ng-template>
 
   @if (cargandoDetalle) {
@@ -116,7 +126,6 @@
           </span>
           <h3 id="general-title">Datos generales del trámite</h3>
         </div>
-        <span class="section-kicker">Información de origen</span>
       </header>
 
       <div class="general-card__intro">
@@ -284,32 +293,168 @@
     </section>
 
     <div class="detail-sections">
-      <ng-container *ngTemplateOutlet="bitacoraPanel" />
+      <div class="detail-tabs" role="tablist" aria-label="Secciones del trámite">
+        @for (seccion of secciones; track seccion.id) {
+        <button
+          #seccionTab
+          type="button"
+          role="tab"
+          class="detail-tab"
+          [class.detail-tab--active]="seccionActiva === seccion.id"
+          [id]="'detalle-tab-' + seccion.id"
+          [attr.aria-controls]="'detalle-panel-' + seccion.id"
+          [attr.aria-selected]="seccionActiva === seccion.id"
+          [attr.tabindex]="seccionActiva === seccion.id ? 0 : -1"
+          (click)="seleccionarSeccion(seccion.id)"
+          (keydown)="manejarTeclaSeccion($event, seccion.id)"
+        >
+          {{ seccion.titulo }}
+          @if (seccionTieneCambios(seccion.id)) {
+          <span class="detail-tab__dirty" aria-hidden="true"></span>
+          <span class="visually-hidden">(con cambios sin guardar)</span>
+          }
+        </button>
+        }
+      </div>
 
-      <p-panel
-        header="Antecedentes requeridos"
-        styleClass="detail-panel table-panel"
-        [toggleable]="true"
+      <!-- Las secciones se ocultan en vez de destruirse para no perder lo escrito. -->
+      <section
+        class="detail-tab-panel"
+        role="tabpanel"
+        id="detalle-panel-etapas"
+        aria-labelledby="detalle-tab-etapas"
+        [hidden]="seccionActiva !== 'etapas'"
       >
-        <!-- <div class="concept-note concept-note--required">
-          <span class="concept-note__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M7 3.5h7l3 3v14H7z"></path>
-              <path d="M14 3.5v4h4M9.5 12h5M9.5 15.5h5"></path>
-            </svg>
-          </span>
-          <div>
-            <strong>Definidos para {{ tramite.tipoTramite }}</strong>
-            <p>
-              Estos documentos y requisitos se configuraron automáticamente al
-              seleccionar el tipo de trámite durante su creación.
-            </p>
-          </div>
-        </div> -->
 
-        <div class="table-responsive">
+
+        <div class="stage-progress">
+          <div class="stage-progress__heading">
+            <span>Avance actual del trámite</span>
+            <strong>{{ porcentajeAvance }}%</strong>
+          </div>
+          <p-progressbar
+            [value]="porcentajeAvance"
+            [showValue]="false"
+            [attr.aria-label]="'Avance actual del trámite: ' + porcentajeAvance + '%'"
+          />
+        </div>
+
+        <div class="detail-table-wrap">
+          <table class="detail-table milestones-table">
+            <thead>
+              <tr>
+                <th>Etapa</th>
+                <th>Avance</th>
+                <th>Estado</th>
+                <th>Fecha estimada</th>
+                <th>Fecha real</th>
+                <th>Responsable</th>
+                <th>Observaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let item of etapasGestion; let i = index"
+                [class.stage-row--disabled]="!puedeEditarEtapa(i)"
+              >
+                <td class="milestone-name">{{ item.etapa }}</td>
+                <td class="stage-percentage">{{ item.porcentaje }}%</td>
+                <td>
+                  <p-select
+                    [inputId]="'estado-etapa-' + i"
+                    [name]="'estadoEtapa' + i"
+                    [(ngModel)]="item.estado"
+                    (ngModelChange)="actualizarEstadoEtapa(i, $event)"
+                    [options]="estadosEtapa"
+                    [disabled]="!puedeEditarEtapa(i)"
+                    appendTo="body"
+                    styleClass="stage-status-select"
+                    panelStyleClass="detail-status-select-panel"
+                  />
+                </td>
+                <td>
+                  <p-datepicker
+                    [inputId]="'fecha-estimada-etapa-' + i"
+                    [name]="'fechaEstimadaEtapa' + i"
+                    [(ngModel)]="item.fechaEstimada"
+                    dataType="string"
+                    dateFormat="dd-mm-yy"
+                    placeholder="dd-mm-aaaa"
+                    [showIcon]="true"
+                    [disabled]="!puedeEditarEtapa(i)"
+                    iconDisplay="input"
+                    appendTo="body"
+                    styleClass="stage-date-input"
+                    inputStyleClass="stage-date-input"
+                  />
+                </td>
+                <td>
+                  <p-datepicker
+                    [inputId]="'fecha-real-etapa-' + i"
+                    [name]="'fechaRealEtapa' + i"
+                    [(ngModel)]="item.fechaReal"
+                    dataType="string"
+                    dateFormat="dd-mm-yy"
+                    placeholder="dd-mm-aaaa"
+                    [showIcon]="true"
+                    [disabled]="!puedeEditarEtapa(i)"
+                    iconDisplay="input"
+                    appendTo="body"
+                    styleClass="stage-date-input"
+                    inputStyleClass="stage-date-input"
+                  />
+                </td>
+                <td>
+                  <p-select
+                    [inputId]="'responsable-etapa-' + i"
+                    [name]="'responsableEtapa' + i"
+                    [(ngModel)]="item.responsableId"
+                    [options]="opcionesResponsables"
+                    optionLabel="label"
+                    optionValue="value"
+                    [showClear]="true"
+                    [filter]="opcionesResponsables.length > 8"
+                    [placeholder]="item.responsable || 'Sin responsable'"
+                    [disabled]="!puedeEditarEtapa(i)"
+                    [ariaLabel]="'Responsable de ' + item.etapa"
+                    appendTo="body"
+                    styleClass="stage-owner-input"
+                    panelStyleClass="detail-status-select-panel"
+                  />
+                </td>
+                <td>
+                  <textarea
+                    pTextarea
+                    [id]="'observacion-etapa-' + i"
+                    [name]="'observacionEtapa' + i"
+                    [(ngModel)]="item.observacion"
+                    [disabled]="!puedeEditarEtapa(i)"
+                    maxlength="300"
+                    rows="1"
+                    [autoResize]="true"
+                    class="stage-observation-input"
+                    placeholder="Observación"
+                  ></textarea>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section
+        class="detail-tab-panel"
+        role="tabpanel"
+        id="detalle-panel-antecedentes"
+        aria-labelledby="detalle-tab-antecedentes"
+        [hidden]="seccionActiva !== 'antecedentes'"
+      >
+        <h3 class="detail-subheading">Requeridos</h3>
+
+
+        <div class="detail-table-wrap">
           <table
-            class="table table-hover align-middle mb-0 levelled-antecedents-table required-antecedents-table"
+            class="detail-table levelled-antecedents-table required-antecedents-table"
           >
             <thead>
               <tr>
@@ -319,7 +464,6 @@
                 <th>Estado</th>
                 <th>Fecha de carga</th>
                 <th>Archivo</th>
-                <th>Opciones</th>
               </tr>
             </thead>
             <tbody>
@@ -343,137 +487,6 @@
                     <span class="hierarchy-branch" aria-hidden="true"></span>
                     }
                     <span>{{ fila.antecedente.antecedente }}</span>
-                  </div>
-                </td>
-                <td>{{ fila.antecedente.responsable }}</td>
-                <td>
-                  <p-select
-                    [inputId]="'estado-requerido-' + fila.antecedente.id"
-                    [name]="'estadoRequerido' + fila.antecedente.id"
-                    [(ngModel)]="fila.antecedente.estado"
-                    [options]="estadosAntecedente"
-                    [ariaLabel]="'Estado de ' + fila.antecedente.antecedente"
-                    appendTo="body"
-                    styleClass="antecedent-status-select"
-                    panelStyleClass="detail-status-select-panel"
-                  />
-                </td>
-                <td>{{ fila.antecedente.fechaCarga || "—" }}</td>
-                <td>
-                  <div
-                    class="file-cell file-cell--with-upload"
-                    [class.file-cell--has-file]="
-                      tieneArchivo(fila.antecedente.archivo)
-                    "
-                  >
-                    @if (tieneArchivo(fila.antecedente.archivo)) {
-                    <div class="file-cell__details">
-                      <span class="file-name">
-                        {{ fila.antecedente.archivo }}
-                      </span>
-                      <div class="file-actions">
-                        <button
-                          type="button"
-                          class="file-action-button"
-                          title="Descargar archivo"
-                          [disabled]="archivoEnCursoId !== null"
-                          (click)="descargarArchivo(fila.antecedente)"
-                          [attr.aria-label]="
-                            'Descargar ' + fila.antecedente.archivo
-                          "
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M12 3v12M7 10l5 5 5-5M5 20h14"
-                            ></path>
-                          </svg>
-                        </button>
-                        <button
-                          type="button"
-                          class="file-action-button"
-                          title="Visualizar archivo"
-                          [disabled]="archivoEnCursoId !== null"
-                          (click)="descargarArchivo(fila.antecedente, true)"
-                          [attr.aria-label]="
-                            'Visualizar ' + fila.antecedente.archivo
-                          "
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"
-                            ></path>
-                            <circle cx="12" cy="12" r="2.5"></circle>
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                    }
-                    <p-inputgroup class="antecedent-file-inputgroup">
-                      <p-inputgroup-addon>
-                        <svg viewBox="0 0 24 24" aria-hidden="true" class="file-label-icon">
-                          <path d="M4 5v6l9 9 6-6-9-9H4Z" />
-                          <circle cx="8" cy="8" r="1.2" />
-                        </svg>
-                      </p-inputgroup-addon>
-                      <input
-                        pInputText
-                        [value]="
-                          tieneArchivo(fila.antecedente.archivo)
-                            ? fila.antecedente.archivo
-                            : ''
-                        "
-                        placeholder="Archivo"
-                        readonly
-                        [attr.aria-label]="
-                          'Archivo de ' + fila.antecedente.antecedente
-                        "
-                      />
-                      <p-inputgroup-addon>
-                        <p-fileupload
-                          mode="basic"
-                          [name]="'archivoRequerido' + fila.antecedente.id"
-                          accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
-                          [maxFileSize]="10000000"
-                          chooseLabel="Subir"
-                          [chooseButtonProps]="{
-                            severity: 'secondary',
-                            variant: 'text'
-                          }"
-                          chooseStyleClass="antecedent-file-choose-button"
-                          [customUpload]="true"
-                          [disabled]="archivoEnCursoId !== null"
-                          [showCancelButton]="false"
-                          [showUploadButton]="false"
-                          styleClass="antecedent-file-upload"
-                          (onSelect)="
-                            cargarArchivoAntecedente(
-                              $event,
-                              fila.antecedente
-                            )
-                          "
-                        >
-                          <ng-template #chooseicon>
-                            <svg data-p-icon="upload" aria-hidden="true"></svg>
-                          </ng-template>
-                          <ng-template #filelabel></ng-template>
-                        </p-fileupload>
-                      </p-inputgroup-addon>
-                    </p-inputgroup>
-                    @if (archivoEnCursoId === fila.antecedente.id) {
-                    <small class="file-progress" role="status">Procesando archivo…</small>
-                    }
-                  </div>
-                </td>
-                <td>
-                  <div class="table-actions">
                     @if (cantidadAntecedentesHijos(fila.antecedente,
                     antecedentesRequeridos); as cantidad) {
                     <button
@@ -501,8 +514,79 @@
                       </svg>
                       <span>{{ cantidad }}</span>
                     </button>
-                    } @else {
-                    <span class="empty-action">—</span>
+                    }
+                  </div>
+                </td>
+                <td>{{ fila.antecedente.responsable }}</td>
+                <td>
+                  <p-select
+                    [inputId]="'estado-requerido-' + fila.antecedente.id"
+                    [name]="'estadoRequerido' + fila.antecedente.id"
+                    [(ngModel)]="fila.antecedente.estado"
+                    [options]="estadosAntecedente"
+                    [ariaLabel]="'Estado de ' + fila.antecedente.antecedente"
+                    appendTo="body"
+                    styleClass="antecedent-status-select"
+                    panelStyleClass="detail-status-select-panel"
+                  />
+                </td>
+                <td>{{ fila.antecedente.fechaCarga || "—" }}</td>
+                <td>
+                  <div class="file-cell">
+                    @if (tieneArchivo(fila.antecedente.archivo)) {
+                    <span class="file-name" [title]="fila.antecedente.archivo">{{ fila.antecedente.archivo }}</span>
+                    }
+                    <div class="file-actions">
+                      @if (tieneArchivo(fila.antecedente.archivo)) {
+                      <button
+                        type="button"
+                        class="file-action"
+                        [disabled]="archivoEnCursoId !== null"
+                        (click)="descargarArchivo(fila.antecedente, true)"
+                        [attr.aria-label]="'Ver ' + fila.antecedente.archivo"
+                      >
+                        Ver
+                      </button>
+                      <button
+                        type="button"
+                        class="file-action"
+                        [disabled]="archivoEnCursoId !== null"
+                        (click)="descargarArchivo(fila.antecedente)"
+                        [attr.aria-label]="'Descargar ' + fila.antecedente.archivo"
+                      >
+                        Descargar
+                      </button>
+                      }
+                      <p-fileupload
+                        mode="basic"
+                        [name]="'archivoRequerido' + fila.antecedente.id"
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+                        [maxFileSize]="10000000"
+                        [chooseLabel]="tieneArchivo(fila.antecedente.archivo) ? 'Reemplazar' : 'Subir archivo'"
+                        [chooseButtonProps]="{
+                          severity: 'secondary',
+                          variant: tieneArchivo(fila.antecedente.archivo) ? 'text' : 'outlined',
+                          size: 'small',
+                          ariaLabel: (tieneArchivo(fila.antecedente.archivo) ? 'Reemplazar archivo de ' : 'Subir archivo de ') + fila.antecedente.antecedente
+                        }"
+                        chooseStyleClass="antecedent-file-choose-button"
+                        [customUpload]="true"
+                        [disabled]="archivoEnCursoId !== null"
+                        [showCancelButton]="false"
+                        [showUploadButton]="false"
+                        styleClass="antecedent-file-upload"
+                        (onSelect)="cargarArchivoAntecedente($event, fila.antecedente)"
+                      >
+                        <ng-template #chooseicon>
+                          @if (!tieneArchivo(fila.antecedente.archivo)) {
+                          <svg data-p-icon="upload" aria-hidden="true"></svg>
+                          }
+                        </ng-template>
+                        <ng-template #filelabel></ng-template>
+                      </p-fileupload>
+                    </div>
+                    @if (archivoEnCursoId === fila.antecedente.id) {
+                    <small class="file-progress" role="status">Procesando archivo…</small>
                     }
                   </div>
                 </td>
@@ -511,30 +595,10 @@
             </tbody>
           </table>
         </div>
-      </p-panel>
 
-      @if (antecedentesComplementarios.length > 0) {
-      <p-panel
-        header="Antecedentes complementarios"
-        styleClass="detail-panel table-panel documents-panel"
-        [toggleable]="true"
-      >
-        <!-- <div class="concept-note concept-note--documents">
-          <span class="concept-note__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M7 3.5h7l3 3v14H7z"></path>
-              <path d="M14 3.5v4h4M9 13h6M12 10v6"></path>
-            </svg>
-          </span>
-          <div>
-            <strong>La evidencia y el contexto quedan vinculados</strong>
-            <p>
-              El archivo se incorpora como evidencia del trámite. Su recepción y
-              la acción realizada se agregan también a la bitácora para
-              conservar el contexto.
-            </p>
-          </div>
-        </div> -->
+        @if (antecedentesComplementarios.length > 0) {
+        <h3 class="detail-subheading">Complementarios</h3>
+
 
         <!-- Incorporación de antecedentes adicionales deshabilitada temporalmente.
         <form
@@ -648,9 +712,9 @@
           <span>{{ antecedentesComplementarios.length }} documentos</span>
         </div> -->
 
-        <div class="table-responsive">
+        <div class="detail-table-wrap">
           <table
-            class="table table-hover align-middle mb-0 levelled-antecedents-table complementary-antecedents-table"
+            class="detail-table levelled-antecedents-table complementary-antecedents-table"
           >
             <thead>
               <tr>
@@ -660,7 +724,6 @@
                 <th>Estado</th>
                 <th>Fecha de carga</th>
                 <th>Archivo</th>
-                <th>Opciones</th>
               </tr>
             </thead>
             <tbody>
@@ -684,141 +747,6 @@
                     <span class="hierarchy-branch" aria-hidden="true"></span>
                     }
                     <span>{{ fila.antecedente.tipoDocumento }}</span>
-                  </div>
-                </td>
-                <td>{{ fila.antecedente.responsable }}</td>
-                <td>
-                  <p-select
-                    [inputId]="'estado-complementario-' + fila.antecedente.id"
-                    [name]="'estadoComplementario' + fila.antecedente.id"
-                    [(ngModel)]="fila.antecedente.estado"
-                    [options]="estadosAntecedente"
-                    [ariaLabel]="'Estado de ' + fila.antecedente.tipoDocumento"
-                    appendTo="body"
-                    styleClass="antecedent-status-select"
-                    panelStyleClass="detail-status-select-panel"
-                  />
-                </td>
-                <td>{{ fila.antecedente.fechaCarga || "—" }}</td>
-                <td>
-                  <div
-                    class="file-cell file-cell--with-upload"
-                    [class.file-cell--has-file]="
-                      tieneArchivo(fila.antecedente.archivo)
-                    "
-                  >
-                    @if (tieneArchivo(fila.antecedente.archivo)) {
-                    <div class="file-cell__details">
-                      <span class="file-name">
-                        {{ fila.antecedente.archivo }}
-                      </span>
-                      <div class="file-actions">
-                        <button
-                          type="button"
-                          class="file-action-button"
-                          title="Descargar archivo"
-                          [disabled]="archivoEnCursoId !== null"
-                          (click)="descargarArchivo(fila.antecedente)"
-                          [attr.aria-label]="
-                            'Descargar ' + fila.antecedente.archivo
-                          "
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M12 3v12M7 10l5 5 5-5M5 20h14"
-                            ></path>
-                          </svg>
-                        </button>
-                        <button
-                          type="button"
-                          class="file-action-button"
-                          title="Visualizar archivo"
-                          [disabled]="archivoEnCursoId !== null"
-                          (click)="descargarArchivo(fila.antecedente, true)"
-                          [attr.aria-label]="
-                            'Visualizar ' + fila.antecedente.archivo
-                          "
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"
-                            ></path>
-                            <circle cx="12" cy="12" r="2.5"></circle>
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                    }
-                    <p-inputgroup class="antecedent-file-inputgroup">
-                      <p-inputgroup-addon>
-                        <svg viewBox="0 0 24 24" aria-hidden="true" class="file-label-icon">
-                          <path d="M4 5v6l9 9 6-6-9-9H4Z" />
-                          <circle cx="8" cy="8" r="1.2" />
-                        </svg>
-                      </p-inputgroup-addon>
-                      <input
-                        pInputText
-                        [value]="
-                          tieneArchivo(fila.antecedente.archivo)
-                            ? fila.antecedente.archivo
-                            : ''
-                        "
-                        placeholder="Archivo"
-                        readonly
-                        [attr.aria-label]="
-                          'Archivo de ' +
-                          fila.antecedente.tipoDocumento
-                        "
-                      />
-                      <p-inputgroup-addon>
-                        <p-fileupload
-                          mode="basic"
-                          [name]="
-                            'archivoComplementario' +
-                            fila.antecedente.id
-                          "
-                          accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
-                          [maxFileSize]="10000000"
-                          chooseLabel="Subir"
-                          [chooseButtonProps]="{
-                            severity: 'secondary',
-                            variant: 'text'
-                          }"
-                          chooseStyleClass="antecedent-file-choose-button"
-                          [customUpload]="true"
-                          [disabled]="archivoEnCursoId !== null"
-                          [showCancelButton]="false"
-                          [showUploadButton]="false"
-                          styleClass="antecedent-file-upload"
-                          (onSelect)="
-                            cargarArchivoAntecedente(
-                              $event,
-                              fila.antecedente
-                            )
-                          "
-                        >
-                          <ng-template #chooseicon>
-                            <svg data-p-icon="upload" aria-hidden="true"></svg>
-                          </ng-template>
-                          <ng-template #filelabel></ng-template>
-                        </p-fileupload>
-                      </p-inputgroup-addon>
-                    </p-inputgroup>
-                    @if (archivoEnCursoId === fila.antecedente.id) {
-                    <small class="file-progress" role="status">Procesando archivo…</small>
-                    }
-                  </div>
-                </td>
-                <td>
-                  <div class="table-actions">
                     @if (cantidadAntecedentesHijos(fila.antecedente,
                     antecedentesComplementarios); as cantidad) {
                     <button
@@ -846,8 +774,79 @@
                       </svg>
                       <span>{{ cantidad }}</span>
                     </button>
-                    } @else {
-                    <span class="empty-action">—</span>
+                    }
+                  </div>
+                </td>
+                <td>{{ fila.antecedente.responsable }}</td>
+                <td>
+                  <p-select
+                    [inputId]="'estado-complementario-' + fila.antecedente.id"
+                    [name]="'estadoComplementario' + fila.antecedente.id"
+                    [(ngModel)]="fila.antecedente.estado"
+                    [options]="estadosAntecedente"
+                    [ariaLabel]="'Estado de ' + fila.antecedente.tipoDocumento"
+                    appendTo="body"
+                    styleClass="antecedent-status-select"
+                    panelStyleClass="detail-status-select-panel"
+                  />
+                </td>
+                <td>{{ fila.antecedente.fechaCarga || "—" }}</td>
+                <td>
+                  <div class="file-cell">
+                    @if (tieneArchivo(fila.antecedente.archivo)) {
+                    <span class="file-name" [title]="fila.antecedente.archivo">{{ fila.antecedente.archivo }}</span>
+                    }
+                    <div class="file-actions">
+                      @if (tieneArchivo(fila.antecedente.archivo)) {
+                      <button
+                        type="button"
+                        class="file-action"
+                        [disabled]="archivoEnCursoId !== null"
+                        (click)="descargarArchivo(fila.antecedente, true)"
+                        [attr.aria-label]="'Ver ' + fila.antecedente.archivo"
+                      >
+                        Ver
+                      </button>
+                      <button
+                        type="button"
+                        class="file-action"
+                        [disabled]="archivoEnCursoId !== null"
+                        (click)="descargarArchivo(fila.antecedente)"
+                        [attr.aria-label]="'Descargar ' + fila.antecedente.archivo"
+                      >
+                        Descargar
+                      </button>
+                      }
+                      <p-fileupload
+                        mode="basic"
+                        [name]="'archivoComplementario' + fila.antecedente.id"
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+                        [maxFileSize]="10000000"
+                        [chooseLabel]="tieneArchivo(fila.antecedente.archivo) ? 'Reemplazar' : 'Subir archivo'"
+                        [chooseButtonProps]="{
+                          severity: 'secondary',
+                          variant: tieneArchivo(fila.antecedente.archivo) ? 'text' : 'outlined',
+                          size: 'small',
+                          ariaLabel: (tieneArchivo(fila.antecedente.archivo) ? 'Reemplazar archivo de ' : 'Subir archivo de ') + fila.antecedente.tipoDocumento
+                        }"
+                        chooseStyleClass="antecedent-file-choose-button"
+                        [customUpload]="true"
+                        [disabled]="archivoEnCursoId !== null"
+                        [showCancelButton]="false"
+                        [showUploadButton]="false"
+                        styleClass="antecedent-file-upload"
+                        (onSelect)="cargarArchivoAntecedente($event, fila.antecedente)"
+                      >
+                        <ng-template #chooseicon>
+                          @if (!tieneArchivo(fila.antecedente.archivo)) {
+                          <svg data-p-icon="upload" aria-hidden="true"></svg>
+                          }
+                        </ng-template>
+                        <ng-template #filelabel></ng-template>
+                      </p-fileupload>
+                    </div>
+                    @if (archivoEnCursoId === fila.antecedente.id) {
+                    <small class="file-progress" role="status">Procesando archivo…</small>
                     }
                   </div>
                 </td>
@@ -856,158 +855,23 @@
             </tbody>
           </table>
         </div>
-      </p-panel>
-      }
+        }
+      </section>
 
-      <p-panel
-        header="Etapas del trámite"
-        styleClass="detail-panel table-panel milestones-panel"
-        [toggleable]="true"
+      <section
+        class="detail-tab-panel detail-tab-panel--log"
+        role="tabpanel"
+        id="detalle-panel-bitacora"
+        aria-labelledby="detalle-tab-bitacora"
+        [hidden]="seccionActiva !== 'bitacora'"
       >
-        <!-- <div class="concept-note concept-note--milestones">
-          <span class="concept-note__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M5 4v16M5 6h11l-2 3 2 3H5"></path>
-            </svg>
-          </span>
-          <div>
-            <strong>Pasos esperables del proceso</strong>
-            <p>
-              Representan el avance planificado del trámite y no se registran
-              manualmente como comentarios de bitácora.
-            </p>
-          </div>
-        </div> -->
-
-        <div class="stage-progress">
-          <div class="stage-progress__heading">
-            <span>Avance actual del trámite</span>
-            <strong>{{ porcentajeAvance }}%</strong>
-          </div>
-          <p-progressbar
-            [value]="porcentajeAvance"
-            [showValue]="false"
-            [attr.aria-label]="'Avance actual del trámite: ' + porcentajeAvance + '%'"
-          />
-        </div>
-
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0 milestones-table">
-            <thead>
-              <tr>
-                <th>Etapa</th>
-                <th>Avance</th>
-                <th>Estado</th>
-                <th>Fecha estimada</th>
-                <th>Fecha real</th>
-                <th>Responsable</th>
-                <th>Observaciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                *ngFor="let item of etapasGestion; let i = index"
-                [class.stage-row--disabled]="!puedeEditarEtapa(i)"
-              >
-                <td class="milestone-name">{{ item.etapa }}</td>
-                <td class="stage-percentage">{{ item.porcentaje }}%</td>
-                <td>
-                  <p-select
-                    [inputId]="'estado-etapa-' + i"
-                    [name]="'estadoEtapa' + i"
-                    [(ngModel)]="item.estado"
-                    (ngModelChange)="actualizarEstadoEtapa(i, $event)"
-                    [options]="estadosEtapa"
-                    [disabled]="!puedeEditarEtapa(i)"
-                    appendTo="body"
-                    styleClass="stage-status-select"
-                    panelStyleClass="detail-status-select-panel"
-                  />
-                </td>
-                <td>
-                  <p-datepicker
-                    [inputId]="'fecha-estimada-etapa-' + i"
-                    [name]="'fechaEstimadaEtapa' + i"
-                    [(ngModel)]="item.fechaEstimada"
-                    dataType="string"
-                    dateFormat="dd-mm-yy"
-                    placeholder="dd-mm-aaaa"
-                    [showIcon]="true"
-                    [disabled]="!puedeEditarEtapa(i)"
-                    iconDisplay="input"
-                    appendTo="body"
-                    styleClass="stage-date-input"
-                    inputStyleClass="stage-date-input"
-                  />
-                </td>
-                <td>
-                  <p-datepicker
-                    [inputId]="'fecha-real-etapa-' + i"
-                    [name]="'fechaRealEtapa' + i"
-                    [(ngModel)]="item.fechaReal"
-                    dataType="string"
-                    dateFormat="dd-mm-yy"
-                    placeholder="dd-mm-aaaa"
-                    [showIcon]="true"
-                    [disabled]="!puedeEditarEtapa(i)"
-                    iconDisplay="input"
-                    appendTo="body"
-                    styleClass="stage-date-input"
-                    inputStyleClass="stage-date-input"
-                  />
-                </td>
-                <td>
-                  <p-select
-                    [inputId]="'responsable-etapa-' + i"
-                    [name]="'responsableEtapa' + i"
-                    [(ngModel)]="item.responsableId"
-                    [options]="opcionesResponsables"
-                    optionLabel="label"
-                    optionValue="value"
-                    [showClear]="true"
-                    [filter]="opcionesResponsables.length > 8"
-                    [placeholder]="item.responsable || 'Sin responsable'"
-                    [disabled]="!puedeEditarEtapa(i)"
-                    [ariaLabel]="'Responsable de ' + item.etapa"
-                    appendTo="body"
-                    styleClass="stage-owner-input"
-                    panelStyleClass="detail-status-select-panel"
-                  />
-                </td>
-                <td>
-                  <textarea
-                    pTextarea
-                    [id]="'observacion-etapa-' + i"
-                    [name]="'observacionEtapa' + i"
-                    [(ngModel)]="item.observacion"
-                    [disabled]="!puedeEditarEtapa(i)"
-                    maxlength="300"
-                    rows="1"
-                    [autoResize]="true"
-                    class="stage-observation-input"
-                    placeholder="Agregar observación breve"
-                  ></textarea>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </p-panel>
-
-      <ng-template #bitacoraPanel>
-        <p-panel
-          header="Bitácora del trámite"
-          styleClass="detail-panel log-panel"
-          [toggleable]="true"
-        >
-          <app-bitacora-panel
-            class="bitacora-panel--compact"
-            [gestionId]="tramite.apiId"
-            idBase="bitacora-detalle"
-            [activo]="visible"
-          />
-        </p-panel>
-      </ng-template>
+        <app-bitacora-panel
+          class="bitacora-panel--compact"
+          [gestionId]="tramite.apiId"
+          idBase="bitacora-detalle"
+          [activo]="visible"
+        />
+      </section>
     </div>
   </article>
   } @else {
@@ -1025,7 +889,14 @@
     <p class="detail-save-error" role="alert">{{ errorGuardado }}</p>
     }
     @if (tramite && !cargandoDetalle) {
-    <button pButton type="button" [disabled]="guardando || cargandoDetalle" (click)="guardarCambios()">
+    @if (tieneCambiosSinGuardar && !errorGuardado) {
+    <p class="detail-dirty-note" role="status">Cambios sin guardar en {{ seccionesConCambios }}</p>
+    }
+    <button pButton type="button" severity="secondary" [outlined]="true"
+      [disabled]="guardando" (click)="solicitarCierre()">
+      Cerrar
+    </button>
+    <button pButton type="button" [disabled]="!puedeGuardar" (click)="guardarCambios()">
       @if (guardando) {
       Guardando…
       } @else {
@@ -1033,5 +904,33 @@
       }
     </button>
     }
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [visible]="confirmarCierreVisible"
+  (visibleChange)="$event || seguirEditando()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  [closeOnEscape]="true"
+  closeAriaLabel="Seguir editando"
+  appendTo="body"
+  header="¿Descartar los cambios?"
+  styleClass="discard-dialog"
+  [style]="{ width: '440px' }"
+>
+  <p class="discard-dialog__text">
+    Hay cambios en {{ seccionesConCambios }} que todavía no se guardan. Si cierras
+    el detalle, se perderán.
+  </p>
+  <ng-template #footer>
+    <button pButton type="button" severity="secondary" [outlined]="true" (click)="seguirEditando()">
+      Seguir editando
+    </button>
+    <button pButton type="button" severity="danger" (click)="descartarCambiosYCerrar()">
+      Descartar cambios
+    </button>
   </ng-template>
 </p-dialog>
