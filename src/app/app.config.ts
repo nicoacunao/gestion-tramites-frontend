@@ -9,6 +9,7 @@ import Aura from "@primeuix/themes/aura";
 import { providePrimeNG } from "primeng/config";
 
 import { routes } from "./app.routes";
+import { PRIMENG_ES } from "./shared/config/primeng-es";
 import { authInterceptor } from "./shared/interceptors/auth.interceptor";
 
 const AppPreset = definePreset(Aura, {
@@ -46,6 +47,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     providePrimeNG({
       ripple: true,
+      translation: PRIMENG_ES,
       theme: {
         preset: AppPreset,
         options: {

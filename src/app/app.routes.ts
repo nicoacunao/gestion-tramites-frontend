@@ -45,6 +45,7 @@ export const routes: Routes = [
       },
       {
         path: "tramites/nuevo",
+        title: "Ingreso proyecto | Gestión de Trámites",
         loadComponent: () =>
           import("./features/tramites/pages/tramite-nuevo/tramite-nuevo").then(
             (m) => m.TramiteNuevo,
