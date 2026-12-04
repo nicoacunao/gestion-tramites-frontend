@@ -1,9 +1,10 @@
 import { Component, inject } from "@angular/core";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { UserSessionService } from "../../shared/services/user-session";
 
 @Component({
   selector: "app-header",
+  imports: [RouterLink],
   templateUrl: "./header.html",
   styleUrl: "./header.scss",
 })

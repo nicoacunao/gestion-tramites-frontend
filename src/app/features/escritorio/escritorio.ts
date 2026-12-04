@@ -23,7 +23,7 @@ export class Escritorio {
 
   readonly breadcrumbs = [
     {
-      label: "Módulo de Gestión de Trámites",
+      label: "Inicio",
       route: "/home",
     },
     {

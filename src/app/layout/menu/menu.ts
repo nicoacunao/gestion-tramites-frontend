@@ -13,7 +13,7 @@ export class MenuComponent {
   readonly menuItems: MenuItem[] = [
     {
       id: "home",
-      label: "Home",
+      label: "Inicio",
       routerLink: "/home",
     },
     {

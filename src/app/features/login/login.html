@@ -14,7 +14,6 @@
     </div>
 
     <div class="welcome-copy">
-      <p class="eyebrow">Plataforma de gestión</p>
       <h1 id="welcome-title">Tus trámites, en un solo lugar.</h1>
       <p>
         Administra, consulta y realiza el seguimiento de cada gestión de forma
@@ -22,12 +21,19 @@
       </p>
     </div>
 
+    <!-- Carpetas de expediente apiladas: el motivo visual de la plataforma. -->
+    <svg class="welcome-folders" viewBox="0 0 520 220" fill="none" aria-hidden="true">
+      <path d="M40 92h120l18-22h302a10 10 0 0 1 10 10v150H40z" />
+      <path d="M20 132h150l18-22h312a10 10 0 0 1 10 10v120H20z" />
+      <path d="M0 172h180l18-22h312a10 10 0 0 1 10 10v80H0z" />
+    </svg>
+
   </section>
 
   <section class="access-panel" aria-labelledby="access-title">
     <div class="access-card">
       <header class="access-heading">
-        <h2 id="access-title">Iniciar Sesión</h2>
+        <h2 id="access-title">Iniciar sesión</h2>
       </header>
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -80,12 +86,8 @@
           }
         </div>
 
-        <button pButton type="submit" class="submit-button" [disabled]="form.invalid || loading">
+        <button pButton type="submit" class="submit-button" [disabled]="loading">
           <span pButtonLabel>{{ loading ? "Ingresando…" : "Ingresar" }}</span>
-          <svg class="button-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2">
-            <path d="M5 12h13M14 7l5 5-5 5"></path>
-          </svg>
         </button>
       </form>
 

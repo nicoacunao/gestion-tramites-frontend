@@ -31,7 +31,7 @@ export class TodasGestiones {
     "En esta vista, ves todas las gestiones del sistema, de todos los responsables.";
 
   readonly breadcrumbs = [
-    { label: "Módulo de Gestión de Trámites", route: "/home" },
+    { label: "Inicio", route: "/home" },
     { label: "Todas las gestiones" },
   ];
 

@@ -42,6 +42,7 @@ import {
   StageCatalogItem,
   StageStatus,
 } from "../../../../shared/services/api-models";
+import { Breadcrumbs } from "../../../../shared/components/breadcrumbs/breadcrumbs";
 import { ApiClientError, mensajeDeError } from "../../../../shared/services/api-base";
 import { FILE_MAX_BYTES, FilesApiService } from "../../../../shared/services/files-api";
 import { fechaVistaAIso } from "../../../../shared/services/management-presentation";
@@ -132,6 +133,7 @@ type ModalidadCreacion = "principal" | "subtramite";
   selector: "app-tramite-nuevo",
   standalone: true,
   imports: [
+    Breadcrumbs,
     ButtonDirective,
     CheckIcon,
     CheckboxModule,
@@ -167,6 +169,7 @@ export class TramiteNuevo implements OnInit, OnDestroy {
   private readonly filesApi = inject(FilesApiService);
   private temporizadorRedireccion?: ReturnType<typeof setInterval>;
 
+  readonly breadcrumbs = [{ label: "Inicio", route: "/home" }, { label: "Ingreso proyecto" }];
   readonly segundosRedireccion = 6;
   readonly modalidadesCreacion = [
     {

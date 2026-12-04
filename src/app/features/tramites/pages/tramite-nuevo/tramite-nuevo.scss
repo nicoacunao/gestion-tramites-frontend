@@ -1,5 +1,5 @@
 .creation-page {
-  --creation-accent: var(--p-primary-400);
+  --creation-accent: var(--app-primary);
   --creation-accent-dark: var(--app-primary);
   --creation-accent-strong: var(--app-primary);
   --creation-accent-soft: #eff6ff;
@@ -10,7 +10,7 @@
 }
 
 .page-heading {
-  margin: 8px 0 24px;
+  margin: 20px 0;
 
   h1 {
     margin: 0;

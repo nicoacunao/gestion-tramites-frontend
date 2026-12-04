@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 72px;
+  min-height: 64px;
   background: var(--app-surface);
   padding: 12px var(--app-page-padding-x);
   border-bottom: 1px solid var(--app-border);
@@ -15,18 +15,22 @@
   flex: 1;
 }
 
-.header h1 {
-  margin: 0;
-  font-size: var(--app-fs-xl);
+.app-name {
+  border-radius: var(--app-radius-sm);
+  color: var(--app-ink);
+  font-size: var(--app-fs-lg);
   font-weight: 600;
   line-height: 1.25;
-  color: var(--app-ink);
-}
+  text-decoration: none;
 
-.header p {
-  margin: 2px 0 0;
-  font-size: var(--app-fs-sm);
-  color: var(--app-text-muted);
+  &:hover {
+    color: var(--app-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--app-focus-ring);
+  }
 }
 
 .user-card {
