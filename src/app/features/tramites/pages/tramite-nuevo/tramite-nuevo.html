@@ -28,7 +28,7 @@
       </div>
       }
 
-    <section class="card border-0 shadow-sm p-3 p-md-4 configuration-card">
+    <section class="form-card configuration-card">
       <div class="section-heading">
         <div>
           <div class="section-title">
@@ -88,7 +88,7 @@
           filterBy="nombre"
           filterPlaceholder="Buscar tipo de trámite"
           [showClear]="!!form.tipoTramite"
-          styleClass="w-100"
+          styleClass="app-fill"
           [class.is-loading]="catalogosCargando"
           [attr.aria-busy]="catalogosCargando"
           (ngModelChange)="onTipoTramiteChange($event)"
@@ -183,7 +183,7 @@
                 (click)="onTramiteEspecificoChange(opcion.id)"
               >
                 <span class="choice-indicator" aria-hidden="true"></span>
-                <span class="d-flex align-items-center gap-2">
+                <span class="choice-label">
                   <span class="antecedente-level antecedente-level--parent">{{ opcion.level }}</span>
                   <span>{{ opcion.nombre }}</span>
                 </span>
@@ -242,7 +242,7 @@
       </ng-container>
     </section>
 
-    <section class="card border-0 shadow-sm p-3 p-md-4">
+    <section class="form-card">
       <div class="section-heading">
         <div>
           <h2>Datos generales</h2>
@@ -250,8 +250,8 @@
         </div>
       </div>
 
-      <div class="row g-4">
-        <div class="col-12 col-md-6 col-xl-4">
+      <div class="general-grid">
+        <div class="general-grid__cell">
           <div class="form-field">
             <label for="estacionServicio">ID de la estación de servicio</label>
             <p-select
@@ -269,7 +269,7 @@
               filterBy="codigo"
               filterPlaceholder="Buscar ID"
               emptyFilterMessage="No se encontraron estaciones"
-              styleClass="w-100"
+              styleClass="app-fill"
               (ngModelChange)="onEstacionChange()"
             />
             @if (errorCampo('estacionServicio')) {
@@ -278,7 +278,7 @@
           </div>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-4">
+        <div class="general-grid__cell">
           <div class="form-field">
             <label for="razonSocial">Razón social</label>
             <input
@@ -287,13 +287,13 @@
               name="razonSocial"
               [value]="form.razonSocial"
               placeholder="Se completa al seleccionar la estación"
-              class="w-100"
+              class="app-fill"
               readonly
             />
           </div>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-4">
+        <div class="general-grid__cell">
           <div class="form-field">
             <label for="nombreConcesionario">Nombre del concesionario</label>
             <input
@@ -302,13 +302,13 @@
               name="nombreConcesionario"
               [value]="form.nombreConcesionario"
               placeholder="Se completa al seleccionar la estación"
-              class="w-100"
+              class="app-fill"
               readonly
             />
           </div>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-4">
+        <div class="general-grid__cell">
           <div class="form-field">
             <label for="prioridad">Prioridad</label>
             <p-select
@@ -318,7 +318,7 @@
               [(ngModel)]="form.prioridad"
               [options]="prioridades"
               placeholder="Alta, media o baja"
-              styleClass="w-100"
+              styleClass="app-fill"
             />
             @if (errorCampo('prioridad')) {
             <small class="field-error" role="alert">{{ errorCampo('prioridad') }}</small>
@@ -326,7 +326,7 @@
           </div>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-4">
+        <div class="general-grid__cell">
           <div class="form-field">
             <label for="responsableInterno">Responsable principal</label>
             <p-select
@@ -342,7 +342,7 @@
               [disabled]="catalogosCargando"
               [filter]="true"
               filterPlaceholder="Buscar responsable"
-              styleClass="w-100"
+              styleClass="app-fill"
               (ngModelChange)="onResponsablePrincipalChange($event)"
             />
             @if (errorCampo('responsableInterno')) {
@@ -351,7 +351,7 @@
           </div>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-4">
+        <div class="general-grid__cell">
           <div class="form-field">
             <label for="estado">Estado inicial</label>
             <p-select
@@ -361,7 +361,7 @@
               [(ngModel)]="form.estado"
               [options]="estadosIniciales"
               placeholder="Seleccione estado inicial"
-              styleClass="w-100"
+              styleClass="app-fill"
             />
             @if (errorCampo('estado')) {
             <small class="field-error" role="alert">{{ errorCampo('estado') }}</small>
@@ -373,7 +373,7 @@
           </div>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-4">
+        <div class="general-grid__cell">
           <div class="form-field">
             <label for="fechaApertura">Fecha de apertura</label>
             <p-datepicker
@@ -388,8 +388,8 @@
               iconDisplay="input"
               [showButtonBar]="true"
               [firstDayOfWeek]="1"
-              styleClass="w-100"
-              inputStyleClass="w-100"
+              styleClass="app-fill"
+              inputStyleClass="app-fill"
             />
             @if (errorCampo('fechaApertura')) {
             <small class="field-error" role="alert">{{ errorCampo('fechaApertura') }}</small>
@@ -400,7 +400,7 @@
           </div>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-4">
+        <div class="general-grid__cell">
           <div class="form-field">
             <label for="solicitantePersonaId">Solicitante</label>
             <p-select
@@ -420,7 +420,7 @@
               emptyMessage="No hay jefes de zona asignados a estaciones"
               emptyFilterMessage="No se encontraron jefes de zona"
               [required]="true"
-              styleClass="w-100"
+              styleClass="app-fill"
             />
             @if (errorCampo('solicitantePersonaId')) {
             <small class="field-error" role="alert">{{ errorCampo('solicitantePersonaId') }}</small>
@@ -432,7 +432,7 @@
           </div>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-4">
+        <div class="general-grid__cell">
           <div class="form-field">
             <label for="fechaEstimadaTermino">Fecha estimada de término <span class="optional-mark">(opcional)</span></label>
             <p-datepicker
@@ -447,8 +447,8 @@
               iconDisplay="input"
               [showButtonBar]="true"
               [firstDayOfWeek]="1"
-              styleClass="w-100"
-              inputStyleClass="w-100"
+              styleClass="app-fill"
+              inputStyleClass="app-fill"
             />
             @if (errorCampo('fechaEstimadaTermino')) {
             <small class="field-error" role="alert">{{ errorCampo('fechaEstimadaTermino') }}</small>
@@ -461,7 +461,7 @@
       </div>
     </section>
 
-    <section class="card border-0 shadow-sm p-3 p-md-4">
+    <section class="form-card">
       <div class="section-heading">
         <div>
           <div class="section-title">
@@ -541,7 +541,7 @@
                   [filter]="true"
                   filterPlaceholder="Buscar responsable"
                   appendTo="body"
-                  styleClass="w-100"
+                  styleClass="app-fill"
                 />
               </td>
 
@@ -555,7 +555,7 @@
                   [(ngModel)]="item.estado"
                   [options]="estadosAntecedente"
                   appendTo="body"
-                  styleClass="w-100"
+                  styleClass="app-fill"
                 />
               </td>
 
@@ -592,7 +592,7 @@
 
       <div
         *ngIf="configuracionLista && !antecedentesRequeridos.length"
-        class="empty-configuration d-flex flex-column gap-1"
+        class="empty-configuration"
       >
         <strong>Aún no has seleccionado antecedentes.</strong>
         <span>
@@ -601,7 +601,7 @@
         </span>
       </div>
 
-      <div *ngIf="configuracionLista" class="section-actions mt-3">
+      <div *ngIf="configuracionLista" class="section-actions">
         <button
           pButton
           type="button"
@@ -615,7 +615,7 @@
       </div>
     </section>
 
-    <section class="card border-0 shadow-sm p-3 p-md-4">
+    <section class="form-card">
       <div class="section-heading">
         <div>
           <div class="section-title">
@@ -687,7 +687,7 @@
                       [filter]="true"
                       filterPlaceholder="Buscar tipo de documento"
                       appendTo="body"
-                      styleClass="w-100"
+                      styleClass="app-fill"
                     />
                   </div>
                   <button
@@ -722,7 +722,7 @@
                   [filter]="true"
                   filterPlaceholder="Buscar responsable"
                   appendTo="body"
-                  styleClass="w-100"
+                  styleClass="app-fill"
                 />
               </td>
 
@@ -736,7 +736,7 @@
                   [(ngModel)]="item.estado"
                   [options]="estadosAntecedente"
                   appendTo="body"
-                  styleClass="w-100"
+                  styleClass="app-fill"
                 />
               </td>
 
@@ -795,7 +795,7 @@
       </div>
     </section>
 
-    <section class="card border-0 shadow-sm p-3 p-md-4">
+    <section class="form-card">
       <div class="section-heading">
         <div>
           <div class="section-title">
@@ -848,7 +848,7 @@
               (ngModelChange)="actualizarEstadoEtapa(0, $event)"
               [options]="estadosEtapa"
               appendTo="body"
-              styleClass="w-100"
+              styleClass="app-fill"
             />
           </div>
 
@@ -865,7 +865,7 @@
               [filter]="true"
               filterPlaceholder="Buscar responsable"
               appendTo="body"
-              styleClass="w-100"
+              styleClass="app-fill"
             />
           </div>
 
@@ -881,8 +881,8 @@
               [showIcon]="true"
               iconDisplay="input"
               appendTo="body"
-              styleClass="w-100"
-              inputStyleClass="w-100"
+              styleClass="app-fill"
+              inputStyleClass="app-fill"
             />
           </div>
 
@@ -898,8 +898,8 @@
               [showIcon]="true"
               iconDisplay="input"
               appendTo="body"
-              styleClass="w-100"
-              inputStyleClass="w-100"
+              styleClass="app-fill"
+              inputStyleClass="app-fill"
             />
           </div>
 
@@ -983,13 +983,13 @@
     [style]="{ width: 'min(92vw, 640px)' }"
     styleClass="antecedentes-selection-dialog"
   >
-    <div class="d-flex flex-column gap-3">
-      <p class="m-0 text-secondary">
+    <div class="antecedentes-selection">
+      <p class="antecedentes-selection__intro">
         Marca los antecedentes que deseas ingresar. Puedes volver a esta lista
         para modificar la selección.
       </p>
 
-      <div class="count-badge align-self-start" aria-live="polite">
+      <div class="count-badge" aria-live="polite">
         <strong
           >{{ antecedentesSeleccionadosBorrador.length }} de {{
           antecedentesDisponibles.length }} seleccionados
@@ -1003,7 +1003,7 @@
       >
         <label
           *ngFor="let antecedente of antecedentesDisponibles; let i = index"
-          class="antecedente-check-option d-flex align-items-start gap-3 border rounded-2 p-3"
+          class="antecedente-check-option"
           [for]="'antecedenteDisponible' + i"
           [class.antecedente-check-option--selected]="estaSeleccionado(antecedente)"
           [class.antecedente-check-option--partial]="estaParcialmenteSeleccionado(antecedente)"
@@ -1011,7 +1011,7 @@
           [attr.aria-label]="antecedente.name + ', ' + estadoSeleccionAntecedente(antecedente)"
         >
           <p-checkbox
-            class="flex-shrink-0 mt-1"
+            class="antecedente-check-option__box"
             [inputId]="'antecedenteDisponible' + i"
             [binary]="true"
             [ngModel]="estaSeleccionado(antecedente)"
@@ -1026,7 +1026,7 @@
             <span>
               <strong *ngIf="antecedente.level === 'N2'">{{ antecedente.name }}</strong>
               <span *ngIf="antecedente.level !== 'N2'">{{ antecedente.name }}</span>
-              <small *ngIf="estaParcialmenteSeleccionado(antecedente)" class="d-block text-warning">
+              <small *ngIf="estaParcialmenteSeleccionado(antecedente)" class="antecedente-partial-note">
                 Selección parcial de hijos
               </small>
             </span>
@@ -1038,7 +1038,7 @@
     <ng-template #footer>
       <div class="antecedentes-selection-footer">
         <label
-          class="antecedentes-select-all d-flex align-items-center gap-2"
+          class="antecedentes-select-all"
           for="seleccionarTodosAntecedentes"
         >
           <p-checkbox
@@ -1051,7 +1051,7 @@
           <span>Seleccionar todos</span>
         </label>
 
-        <div class="d-flex gap-2">
+        <div class="antecedentes-selection-footer__actions">
           <button
             pButton
             type="button"

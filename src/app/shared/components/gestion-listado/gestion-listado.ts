@@ -106,6 +106,12 @@ export class GestionListado {
   first = 0;
   rows = 10;
   readonly opcionesFilasPorPagina = [10, 25, 50, 100];
+  /** PrimeNG no le da nombre accesible al campo «Ir a la página» del paginador. */
+  readonly paginadorPt = {
+    pcPaginator: {
+      pcJumpToPageInput: { pcInputText: { root: { "aria-label": "Ir a la página" } } },
+    },
+  };
   readonly campoOrdenInicial = "fechaIngresoOrden";
   readonly direccionOrdenInicial = -1;
   readonly filasSkeleton = Array.from({ length: 10 }, (_, indice) => indice);

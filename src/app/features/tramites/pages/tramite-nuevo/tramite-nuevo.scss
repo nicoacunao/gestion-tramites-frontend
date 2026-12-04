@@ -33,11 +33,40 @@
   flex-direction: column;
   gap: 20px;
 
-  > .card {
-    border: 1px solid var(--creation-border) !important;
-    border-radius: var(--app-radius-md);
-    box-shadow: none !important;
+}
+
+/* Cada bloque del formulario es una ficha blanca con borde fino. */
+.form-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--creation-border);
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface);
+}
+
+/* Datos generales: dos columnas en pantallas L y tres desde 1200px. */
+.general-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.general-grid__cell {
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .general-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+.choice-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .creation-error {
@@ -155,7 +184,7 @@
 }
 
 .creation-form > .configuration-card {
-  border-top: 4px solid var(--creation-accent) !important;
+  border-top: 4px solid var(--creation-accent);
 }
 
 .workflow-step {
@@ -392,13 +421,14 @@
 }
 
 .count-badge {
-  display: inline-flex !important;
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   min-height: 28px;
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--creation-accent-muted);
-  color: var(--creation-accent-strong) !important;
+  color: var(--creation-accent-strong);
   font-size: var(--app-fs-xs);
   font-weight: 600;
 }
@@ -450,6 +480,12 @@
     color: var(--creation-accent-dark);
     font-size: var(--app-fs-lg);
   }
+}
+
+.empty-configuration {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .configuration-pending,
@@ -615,7 +651,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.antecedentes-table-scroll + .section-actions {
+.antecedentes-table-scroll + .section-actions,
+.empty-configuration + .section-actions {
   margin-top: 16px;
 }
 
@@ -627,7 +664,26 @@
   gap: 16px;
 }
 
+.antecedentes-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.antecedentes-selection__intro {
+  margin: 0;
+  color: var(--app-text-muted);
+}
+
+.antecedentes-selection-footer__actions {
+  display: flex;
+  gap: 8px;
+}
+
 .antecedentes-select-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--app-ink);
   cursor: pointer;
   font-size: var(--app-fs-md);
@@ -648,6 +704,12 @@
 }
 
 .antecedente-check-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
   cursor: pointer;
   line-height: 1.45;
 
@@ -658,12 +720,22 @@
 
 .antecedente-check-option--selected {
   background: var(--app-primary-soft);
-  border-color: var(--app-primary-border) !important;
+  border-color: var(--app-primary-border);
 }
 
 .antecedente-check-option--partial {
   background: var(--app-warn-soft);
-  border-color: var(--app-warn-fill) !important;
+  border-color: var(--app-warn-fill);
+}
+
+.antecedente-check-option__box {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.antecedente-partial-note {
+  display: block;
+  color: var(--app-warn);
 }
 
 .antecedente-check-label {
