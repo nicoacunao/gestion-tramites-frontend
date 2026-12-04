@@ -1,0 +1,129 @@
+<div class="tipos-toolbar">
+  @if (loading) {
+  <p-skeleton width="15rem" height="0.8rem" />
+  } @else if (!error) {
+  <p class="tipos-summary">
+    {{ rootCount }} {{ rootCount === 1 ? "tipo de trámite" : "tipos de trámite" }},
+    {{ totalCount }} {{ totalCount === 1 ? "registro" : "registros" }} en total
+  </p>
+  }
+  <!-- <ol class="tipos-legend" aria-label="Niveles de la jerarquía">
+    <li><span class="nivel-marca nivel-marca--1" aria-hidden="true">1</span>Tipo de trámite</li>
+    <li><span class="nivel-marca nivel-marca--2" aria-hidden="true">2</span>Gestión específica</li>
+    <li><span class="nivel-marca nivel-marca--3" aria-hidden="true">3</span>Documento</li>
+  </ol> -->
+  <button
+    pButton
+    type="button"
+    class="tipos-toggle-all"
+    severity="secondary"
+    [outlined]="true"
+    size="small"
+    [disabled]="loading || !!error || nodes.length === 0"
+    [attr.aria-pressed]="allExpanded"
+    (click)="toggleAll()"
+  >
+    {{ allExpanded ? "Contraer todo" : "Expandir todo" }}
+  </button>
+</div>
+
+@if (error) {
+<div class="tipos-error" role="alert">
+  <p>{{ error }}</p>
+  <button pButton type="button" severity="secondary" [outlined]="true" size="small" (click)="load()">
+    Reintentar
+  </button>
+</div>
+} @else {
+<div class="tipos-table-wrap" [attr.aria-busy]="loading">
+  <p-treetable
+    [value]="loading ? skeletonNodes : nodes"
+    [paginator]="!loading && rootCount > 0"
+    [rows]="10"
+    [rowsPerPageOptions]="rowsPerPageOptions"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first} a {last} de {totalRecords}"
+    sortField="name"
+    [sortOrder]="1"
+    dataKey="id"
+    styleClass="tipos-table"
+    [attr.aria-label]="'Tipos de trámite'"
+  >
+    <ng-template #header>
+      <tr>
+        <th class="col-nombre" ttSortableColumn="name" [ttSortableColumnDisabled]="loading">
+          <span class="th-sort">Nombre <p-treeTableSortIcon field="name" /></span>
+        </th>
+        <th class="col-ambito">Ámbito</th>
+        <th class="col-requerida">Requerida</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-rowNode let-rowData="rowData">
+      @if (loading) {
+      <tr class="tipos-row tipos-row--skeleton" aria-hidden="true">
+        <td class="col-nombre">
+          <span class="skeleton-name" [style.--nivel]="rowData.level - 1">
+            <p-skeleton shape="circle" size="1.25rem" />
+            <p-skeleton [width]="rowData.level === 1 ? '14rem' : rowData.level === 2 ? '11rem' : '8rem'" height="0.8rem" />
+          </span>
+        </td>
+        <td class="col-ambito">
+          @if (rowData.level === 1) { <p-skeleton width="6rem" height="0.8rem" /> }
+        </td>
+        <td class="col-requerida"><p-skeleton width="5.5rem" height="1.25rem" borderRadius="999px" /></td>
+      </tr>
+      } @else {
+      <tr
+        [ttRow]="rowNode"
+        class="tipos-row tipos-row--nivel-{{ rowData.level > 3 ? 3 : rowData.level }}"
+        [style.--profundidad]="rowNode.level"
+      >
+        <td class="col-nombre">
+          <span class="nombre-celda">
+            <p-treeTableToggler [rowNode]="rowNode" />
+            <span
+              class="nivel-marca nivel-marca--{{ rowData.level > 3 ? 3 : rowData.level }}"
+              [attr.title]="'Nivel ' + rowData.level + ': ' + nombreNivel(rowData.level)"
+            >
+              <span aria-hidden="true">{{ rowData.level }}</span>
+              <span class="sr-only">Nivel {{ rowData.level }}, {{ nombreNivel(rowData.level) }}:</span>
+            </span>
+            <span class="nombre-texto">{{ rowData.name }}</span>
+            @if (rowData.descendants > 0) {
+            <span class="nombre-hijos" [attr.title]="rowData.descendants + ' registros dentro'">
+              <span aria-hidden="true">{{ rowData.descendants }}</span>
+              <span class="sr-only">, {{ rowData.descendants }} registros dentro</span>
+            </span>
+            }
+          </span>
+        </td>
+        <td class="col-ambito">
+          @if (rowData.level === 1) {
+          <span class="ambito">{{ rowData.scopeName ?? "Sin ámbito" }}</span>
+          } @else {
+          <span class="sr-only">No aplica</span>
+          }
+        </td>
+        <td class="col-requerida">
+          <span class="requerida" [class.requerida--si]="rowData.required">
+            {{ rowData.required ? "Requerida" : "Complementaria" }}
+          </span>
+        </td>
+      </tr>
+      }
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="3">
+          <div class="tipos-empty" role="status">
+            <strong>Aún no hay tipos de trámite registrados</strong>
+            <span>Cuando se carguen en el catálogo aparecerán aquí con su jerarquía.</span>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-treetable>
+</div>
+}

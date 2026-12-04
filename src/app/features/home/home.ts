@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectorRef,
   Component,
   DestroyRef,
@@ -40,8 +41,9 @@ import { ManagementApiService } from "../../shared/services/management-api";
 import { StationApiService } from "../../shared/services/station-api";
 import { EstacionDetalle, severidadEstadoEstacion } from "../estacion-detalle/estacion-detalle";
 import { tipoNivel1 } from "../../shared/services/management-presentation";
+import { TiposTramitePanel } from "../../shared/components/tipos-tramite-panel/tipos-tramite-panel";
 
-type QuickAccessId = "datos" | "estaciones" | "tareas" | "reporte";
+type QuickAccessId = "datos" | "estaciones" | "tareas" | "tipos" | "reporte";
 type TaskSeverity = "success" | "warn" | "danger";
 type TrafficLightStatus = TrafficLight;
 
@@ -168,6 +170,7 @@ export function importPersonError(error: ApiClientError | undefined): ImportPers
     TableModule,
     TagModule,
     TextareaModule,
+    TiposTramitePanel,
     ToastModule,
   ],
   providers: [MessageService],
@@ -185,7 +188,12 @@ export class Home {
   @ViewChildren("quickAccessTab", { read: ElementRef })
   private quickAccessTabs?: QueryList<ElementRef<HTMLButtonElement>>;
 
+  @ViewChild("quickAccessGrid", { read: ElementRef })
+  private quickAccessGrid?: ElementRef<HTMLElement>;
+
   activeAccessId: QuickAccessId = "tareas";
+  /** Hay accesos rápidos ocultos bajo el borde de la columna con scroll. */
+  quickAccessHasMore = false;
 
   readonly user = this.userSession.currentUser;
 
@@ -249,6 +257,11 @@ export class Home {
       caption: "Gestiones asignadas",
     },
     {
+      id: "tipos",
+      title: "Tipos de trámite",
+      caption: "Catálogo y jerarquía",
+    },
+    {
       id: "reporte",
       title: "Reporte",
       caption: "Reportes y documentos",
@@ -298,6 +311,14 @@ export class Home {
       }
     });
     this.loadTasks();
+    afterNextRender(() => {
+      const grid = this.quickAccessGrid?.nativeElement;
+      if (!grid || typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(() => this.updateQuickAccessOverflow());
+      observer.observe(grid);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+      this.updateQuickAccessOverflow();
+    });
     this.loadStations();
   }
 
@@ -434,6 +455,16 @@ export class Home {
     return year && month && day ? `${day}-${month}-${year}` : isoDate;
   }
 
+
+  /** Marca si quedan accesos rápidos por debajo del área visible de la columna. */
+  updateQuickAccessOverflow(): void {
+    const grid = this.quickAccessGrid?.nativeElement;
+    const hasMore = !!grid && grid.scrollHeight - grid.scrollTop - grid.clientHeight > 2;
+    if (hasMore !== this.quickAccessHasMore) {
+      this.quickAccessHasMore = hasMore;
+      this.changeDetector.markForCheck();
+    }
+  }
 
   selectQuickAccess(id: QuickAccessId, scrollPanel = true): void {
     this.activeAccessId = id;

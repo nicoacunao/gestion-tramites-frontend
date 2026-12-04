@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { map, Observable, shareReplay } from "rxjs";
 import { ApiBaseService } from "./api-base";
-import { CatalogStation, ManagementTypeNode, StageCatalogItem } from "./api-models";
+import { CatalogStation, ManagementScope, ManagementTypeNode, StageCatalogItem } from "./api-models";
 
 /** Persona seleccionable como jefatura: el ID se guarda y el nombre se muestra. */
 export interface PersonaJefatura {
@@ -132,6 +132,11 @@ export class CatalogApiService extends ApiBaseService {
    */
   documentosComplementarios() {
     return this.managementTypes({ level: 3, required: false });
+  }
+
+  /** Ámbitos de gestión; el nombre se muestra en los tipos de nivel 1. */
+  scopes() {
+    return this.get<ManagementScope[]>("/catalogos/scopes");
   }
 
   stageCatalog() {

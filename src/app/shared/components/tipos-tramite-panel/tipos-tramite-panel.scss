@@ -1,0 +1,297 @@
+:host {
+  --tt-ink: #13233b;
+  --tt-muted: #64748b;
+  --tt-line: #e2e8f0;
+  --tt-guide: #c9d8ea;
+  --tt-blue: #1e5fa8;
+  --tt-blue-soft: #e4eefa;
+  /* Sangría por nivel que aplica PrimeNG al botón de expandir. */
+  --tt-indent: 16px;
+  --tt-cell-x: 12px;
+  display: block;
+  color: var(--tt-ink);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tipos-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 16px 0 12px;
+}
+
+.tipos-summary {
+  margin: 0;
+  color: var(--tt-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tipos-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  color: var(--tt-muted);
+  font-size: 11px;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.tipos-toggle-all {
+  border-color: #2b74c5;
+  background: #fff;
+  color: #175b9f;
+  white-space: nowrap;
+}
+
+/* Marca de nivel: el tono se aclara a medida que se baja en la jerarquía. */
+.nivel-marca {
+  display: inline-grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1;
+  place-items: center;
+}
+
+.nivel-marca--1 {
+  background: var(--tt-blue);
+  color: #fff;
+}
+
+.nivel-marca--2 {
+  border-color: #bcd3ee;
+  background: var(--tt-blue-soft);
+  color: var(--tt-blue);
+}
+
+.nivel-marca--3 {
+  border-color: #cdd8e5;
+  background: #fff;
+  color: #53647b;
+}
+
+.tipos-table-wrap {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+
+:host ::ng-deep .tipos-table {
+  min-width: 640px;
+
+  .p-treetable-thead > tr > th {
+    padding: 10px var(--tt-cell-x);
+    border-bottom-color: #d5dfeb;
+    background: #f6f9fd;
+    color: #53647b;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.02em;
+  }
+
+  .p-treetable-tbody > tr > td {
+    padding: 7px var(--tt-cell-x);
+    border-bottom-color: #edf1f6;
+    font-size: 12.5px;
+    vertical-align: middle;
+  }
+
+  /* 24px: el centro del botón coincide con la guía vertical de sus hijos. */
+  --p-treetable-node-toggle-button-size: 24px;
+  --p-treetable-node-toggle-button-color: #4f6b8c;
+
+  .p-treetable-sort-icon {
+    width: 11px;
+    height: 11px;
+  }
+
+  .p-paginator {
+    padding: 10px 0 0;
+    font-size: 12px;
+  }
+
+  .p-paginator-current {
+    color: var(--tt-muted);
+  }
+}
+
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.col-ambito {
+  width: 24%;
+}
+
+.col-requerida {
+  width: 150px;
+}
+
+/*
+ * Guías de la jerarquía: una línea vertical por cada ancestro, alineada con
+ * el botón de expandir del nivel superior, como en un árbol de carpetas. Se
+ * calculan por la profundidad en el árbol y no por `nivel`, porque un
+ * documento (nivel 3) puede colgar directamente de un tipo de nivel 1.
+ */
+.tipos-row .col-nombre {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 11px,
+    var(--tt-guide) 11px 12px,
+    transparent 12px var(--tt-indent)
+  );
+  background-position: var(--tt-cell-x) 0;
+  background-repeat: no-repeat;
+  background-size: calc(var(--profundidad, 0) * var(--tt-indent)) 100%;
+}
+
+/* El nivel 1 abre cada grupo: se separa con un tono y peso propios. */
+:host ::ng-deep .tipos-table .p-treetable-tbody > tr.tipos-row--nivel-1 {
+  background: #fbfcfe;
+
+  > td {
+    border-top: 1px solid #dfe7f1;
+  }
+
+  .nombre-texto {
+    font-weight: 700;
+  }
+}
+
+.nombre-celda {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.nombre-texto {
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.nombre-hijos {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #5b6b80;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.ambito {
+  color: #334a66;
+  font-weight: 600;
+}
+
+.requerida {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tt-muted);
+  font-size: 12px;
+  font-weight: 600;
+
+  &::before {
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid #9fb0c4;
+    border-radius: 50%;
+    content: "";
+  }
+}
+
+.requerida--si {
+  color: #17663d;
+
+  &::before {
+    border-color: #1f8a52;
+    background: #1f8a52;
+  }
+}
+
+.skeleton-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline-start: calc(var(--nivel, 0) * var(--tt-indent));
+}
+
+.tipos-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: 1px solid #f3c7c7;
+  border-radius: 10px;
+  background: #fff6f6;
+
+  p {
+    margin: 0;
+    color: #a12a2a;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+}
+
+.tipos-empty {
+  display: grid;
+  min-height: 180px;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  color: var(--tt-muted);
+  text-align: center;
+
+  strong {
+    color: var(--tt-ink);
+    font-size: 15px;
+  }
+
+  span {
+    max-width: 42ch;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 700px) {
+  .tipos-legend {
+    margin-left: 0;
+    order: 3;
+    width: 100%;
+  }
+
+  .tipos-toggle-all {
+    margin-left: auto;
+  }
+}

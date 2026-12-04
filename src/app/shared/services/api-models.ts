@@ -59,6 +59,13 @@ export interface ManagementTypeNode {
   required: boolean;
 }
 
+/** Ámbito de gestión (`ManagementScope`), de `GET /catalogos/scopes`. */
+export interface ManagementScope {
+  id: string;
+  code: string;
+  name: string;
+}
+
 /**
  * Estación del catálogo (`Station`). Es la respuesta de `GET /catalogos/items`
  * y de `GET/PUT /estaciones/items/{id}`. Las jefaturas se guardan por ID de

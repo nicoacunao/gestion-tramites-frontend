@@ -15,7 +15,10 @@
         </div>
 
         <div
+          #quickAccessGrid
           class="quick-access-grid"
+          [class.quick-access-grid--more]="quickAccessHasMore"
+          (scroll)="updateQuickAccessOverflow()"
           role="tablist"
           aria-label="Secciones del escritorio"
         >
@@ -61,6 +64,13 @@
               <svg viewBox="0 0 24 24" fill="none">
                 <path d="M8 4h11v16H8zM5 7H3.5v3H5M5 14H3.5v3H5"></path>
                 <path d="m11 9 1.3 1.3L16 7M11 15h5"></path>
+              </svg>
+              } @case ("tipos") {
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3.5" y="3.5" width="7" height="5" rx="1.2"></rect>
+                <rect x="13.5" y="10" width="7" height="4.5" rx="1.2"></rect>
+                <rect x="13.5" y="16" width="7" height="4.5" rx="1.2"></rect>
+                <path d="M7 8.5v9.75h6.5M7 12.25h6.5"></path>
               </svg>
               } @case ("reporte") {
               <svg viewBox="0 0 24 24" fill="none">
@@ -612,6 +622,38 @@
             </ng-template>
           </p-dataview>
           }
+        </p-card>
+        } @case ("tipos") {
+        <p-card styleClass="tab-content-card tipos-card">
+          <div class="tab-panel-heading">
+            <div>
+              <p class="section-kicker">Mantención</p>
+              <div class="content-title-row">
+                <h2 class="content-title">Tipos de trámite</h2>
+                <button
+                  pButton
+                  type="button"
+                  class="content-info-button"
+                  severity="secondary"
+                  [text]="true"
+                  [rounded]="true"
+                  (click)="
+                    showCardInfo(
+                      'Tipos de trámite',
+                      'Consulta el catálogo de tipos de trámite con sus gestiones específicas y documentos. Expande cada tipo para ver sus niveles.'
+                    )
+                  "
+                  aria-label="Información sobre Tipos de trámite"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 10.5V17M12 7.2v.2"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <app-tipos-tramite-panel />
         </p-card>
         } @case ("reporte") {
         <p-card styleClass="tab-content-card">

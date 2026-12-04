@@ -68,7 +68,7 @@
   min-width: 0;
   padding: 2px;
   grid-auto-rows: 1fr;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -1113,16 +1113,35 @@
     margin-bottom: 0;
   }
 
+  /*
+   * La columna admite más accesos que los que caben: cada tarjeta conserva una
+   * altura mínima legible y el resto queda disponible con scroll vertical.
+   */
   .quick-access-grid {
     min-height: 0;
-    grid-template-rows: repeat(4, minmax(0, 1fr));
+    /* Espacio para el foco y el desplazamiento al pasar el cursor, que el scroll recortaría. */
+    margin: -6px;
+    padding: 6px;
+    width: calc(100% + 12px);
+    max-width: none;
+    grid-template-rows: none;
+    /* Crece con su contenido si el título ocupa varias líneas. */
+    grid-auto-rows: minmax(min-content, 1fr);
     grid-template-columns: 1fr;
     gap: 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #c3d2e4 transparent;
+  }
+
+  .quick-access-grid--more {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
   }
 
   .quick-access-tile {
     height: 100%;
-    min-height: 0;
+    min-height: 112px;
   }
 
   .home-tab-panel > p-card {
