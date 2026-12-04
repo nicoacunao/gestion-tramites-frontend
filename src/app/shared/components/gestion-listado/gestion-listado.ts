@@ -6,7 +6,6 @@ import { InputTextModule } from "primeng/inputtext";
 import { ListboxModule } from "primeng/listbox";
 import { Table, TableModule, TablePageEvent } from "primeng/table";
 import { TooltipModule } from "primeng/tooltip";
-import { ProgressSpinnerModule } from "primeng/progressspinner";
 import { SkeletonModule } from "primeng/skeleton";
 import { Bitacora, GestionBitacora } from "../../../features/bitacora/bitacora";
 import { TramiteDetalle } from "../../../features/tramite-detalle/tramite-detalle";
@@ -46,7 +45,6 @@ const VALOR_TODOS = "__todos__";
     FormsModule,
     InputTextModule,
     ListboxModule,
-    ProgressSpinnerModule,
     SkeletonModule,
     TableModule,
     TramiteDetalle,
@@ -110,7 +108,10 @@ export class GestionListado {
   readonly opcionesFilasPorPagina = [10, 25, 50, 100];
   readonly campoOrdenInicial = "fechaIngresoOrden";
   readonly direccionOrdenInicial = -1;
-  readonly filasSkeleton = Array.from({ length: 7 }, (_, indice) => indice);
+  readonly filasSkeleton = Array.from({ length: 10 }, (_, indice) => indice);
+  /** Valor de la tabla mientras carga: las filas esqueleto van en el mensaje vacío. */
+  readonly sinGestiones: GestionListadoItem[] = [];
+  private readonly anchosSkeleton = ["88%", "64%", "76%", "52%", "70%", "82%"];
   gestionBitacoraSeleccionada: GestionBitacora | null = null;
   bitacoraVisible = false;
   tramiteDetalleId: string | number | null = null;
@@ -200,6 +201,11 @@ export class GestionListado {
       String(gestion.id) === id ? { ...gestion, ...actualizada, tieneDetalle: gestion.tieneDetalle } : gestion,
     );
     this.actualizarOpcionesFiltros();
+  }
+
+  /** Ancho estable por fila y columna para que el esqueleto no se vea uniforme. */
+  anchoSkeleton(fila: number, columna: number): string {
+    return this.anchosSkeleton[(fila * 2 + columna * 3) % this.anchosSkeleton.length];
   }
 
   pageChange(event: TablePageEvent): void {

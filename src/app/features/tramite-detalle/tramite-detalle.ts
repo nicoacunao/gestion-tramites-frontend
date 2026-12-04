@@ -21,7 +21,7 @@ import { InputTextModule } from "primeng/inputtext";
 import { UploadIcon } from "primeng/icons/upload";
 import { PanelModule } from "primeng/panel";
 import { ProgressBarModule } from "primeng/progressbar";
-import { ProgressSpinnerModule } from "primeng/progressspinner";
+import { SkeletonModule } from "primeng/skeleton";
 import { SelectModule } from "primeng/select";
 import { TagModule } from "primeng/tag";
 import { TextareaModule } from "primeng/textarea";
@@ -130,7 +130,7 @@ interface AntecedenteVisible<T extends AntecedenteConNivel> {
     UploadIcon,
     PanelModule,
     ProgressBarModule,
-    ProgressSpinnerModule,
+    SkeletonModule,
     SelectModule,
     TagModule,
     TextareaModule,
@@ -250,6 +250,27 @@ export class TramiteDetalle {
   mensajeArchivoEsError = false;
   guardando = false;
   cargandoDetalle = false;
+  /** Celdas del esqueleto de «Datos generales» (4 columnas, como la grilla real). */
+  readonly camposSkeleton = [
+    { amplio: false, ancho: "78%" },
+    { amplio: false, ancho: "52%" },
+    { amplio: false, ancho: "64%" },
+    { amplio: false, ancho: "46%" },
+    { amplio: true, ancho: "70%" },
+    { amplio: true, ancho: "58%" },
+    { amplio: true, ancho: "62%" },
+    { amplio: true, ancho: "74%" },
+    { amplio: false, ancho: "56%" },
+    { amplio: false, ancho: "56%" },
+    { amplio: false, ancho: "68%" },
+    { amplio: false, ancho: "60%" },
+  ];
+  /** Paneles del esqueleto: bitácora, antecedentes y etapas. */
+  readonly panelesSkeleton = [
+    { titulo: "10rem", filas: [0, 1] },
+    { titulo: "13rem", filas: [0, 1, 2, 3] },
+    { titulo: "14rem", filas: [0, 1, 2] },
+  ];
   private solicitudesDetallePendientes = 0;
   errorGuardado = "";
   tipoAntecedenteNuevo: string | null = null;

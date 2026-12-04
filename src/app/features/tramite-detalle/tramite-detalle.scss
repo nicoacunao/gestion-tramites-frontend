@@ -89,52 +89,119 @@
   color: var(--detail-ink);
 }
 
-.detail-loading-layer {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
+/* Esqueleto de carga: misma estructura que el detalle real, sin datos. */
+.detail-skeleton {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 100%;
   flex-direction: column;
   gap: 12px;
-  padding: 24px;
-  background: rgb(238 242 245 / 94%);
-  color: var(--detail-ink);
-  text-align: center;
-  backdrop-filter: blur(2px);
+  overflow: hidden;
+  padding: 14px 16px 22px;
+  cursor: progress;
+}
 
-  > div {
-    text-align: center;
+.detail-skeleton__card {
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--detail-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.detail-skeleton__bar {
+  /* Sobre la barra oscura el esqueleto usa tonos claros translúcidos. */
+  --p-skeleton-background: rgb(255 255 255 / 16%);
+  --p-skeleton-animation-background: rgb(255 255 255 / 22%);
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 14px;
+  background: var(--detail-section);
+}
+
+.detail-skeleton__intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--detail-border);
+  background: var(--detail-soft);
+}
+
+.detail-skeleton__grid {
+  display: grid;
+  background: var(--detail-border);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+}
+
+.detail-skeleton__item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: #fff;
+}
+
+.detail-skeleton__item--wide {
+  grid-column: span 2;
+}
+
+.detail-skeleton__rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-skeleton__row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px;
+
+  & + & {
+    border-top: 1px solid #edf0f4;
+  }
+}
+
+:host ::ng-deep .detail-skeleton .p-skeleton {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+:host ::ng-deep .dialog-title__skeleton {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .detail-skeleton .p-skeleton::after,
+  :host ::ng-deep .dialog-title__skeleton::after {
+    animation: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .detail-skeleton__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  :host ::ng-deep p-progressspinner,
-  :host ::ng-deep .p-progressspinner {
-    position: relative;
-    display: block;
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px;
-    min-height: 44px;
-    flex: 0 0 44px;
-    margin: 0;
+  .detail-skeleton__intro {
+    flex-wrap: wrap;
   }
+}
 
-  strong,
-  p {
-    display: block;
-    margin: 0;
-  }
-
-  strong {
-    font-size: 16px;
-  }
-
-  p {
-    margin-top: 4px;
-    color: var(--detail-muted);
-    font-size: 13px;
-  }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  white-space: nowrap;
 }
 
 .general-card {

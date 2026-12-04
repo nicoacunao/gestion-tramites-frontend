@@ -26,7 +26,7 @@
         <span class="dialog-title__eyebrow">Detalle del trámite</span>
         <div class="dialog-title__heading">
           <h2>Trámite #{{ tramite?.id ?? tramiteId }}</h2>
-          @if (tramite) {
+          @if (tramite && !cargandoDetalle) {
           <p-tag
             [severity]="obtenerSeveridadEstado(tramite.estado)"
             [rounded]="true"
@@ -35,7 +35,9 @@
           </p-tag>
           }
         </div>
-        @if (tramite) {
+        @if (cargandoDetalle) {
+        <p-skeleton width="16rem" height="0.85rem" styleClass="dialog-title__skeleton" />
+        } @else if (tramite) {
         <p class="dialog-title__description">{{ tramite.tipoTramite }}</p>
         }
       </div>
@@ -43,24 +45,50 @@
   </ng-template>
 
   @if (cargandoDetalle) {
-  <div class="detail-loading-layer" role="status" aria-live="polite">
-    <p-progressspinner
-      strokeWidth="5"
-      fill="transparent"
-      animationDuration="1s"
-      ariaLabel="Cargando detalle del trámite"
-    />
-    <div>
-      <strong>Cargando detalle</strong>
-      <p>Estamos preparando la información del trámite.</p>
-    </div>
-  </div>
-  }
+  <!-- Esqueleto genérico del detalle: replica la estructura (datos generales y
+       paneles) sin datos y bloquea el scroll hasta que termina la carga. -->
+  <div class="detail-skeleton" role="status" aria-live="polite">
+    <span class="visually-hidden">Cargando detalle del trámite</span>
 
-  @if (tramite) {
+    <div class="detail-skeleton__card" aria-hidden="true">
+      <div class="detail-skeleton__bar">
+        <p-skeleton width="15rem" height="0.9rem" />
+      </div>
+      <div class="detail-skeleton__intro">
+        <p-skeleton width="min(30rem, 60%)" height="0.8rem" />
+        <p-skeleton width="11rem" height="2rem" borderRadius="6px" />
+      </div>
+      <div class="detail-skeleton__grid">
+        @for (campo of camposSkeleton; track $index) {
+        <div class="detail-skeleton__item" [class.detail-skeleton__item--wide]="campo.amplio">
+          <p-skeleton width="5.5rem" height="0.6rem" />
+          <p-skeleton [width]="campo.ancho" height="0.85rem" />
+        </div>
+        }
+      </div>
+    </div>
+
+    @for (panel of panelesSkeleton; track $index) {
+    <div class="detail-skeleton__card" aria-hidden="true">
+      <div class="detail-skeleton__bar">
+        <p-skeleton [width]="panel.titulo" height="0.8rem" />
+        <p-skeleton shape="circle" size="1.25rem" />
+      </div>
+      <div class="detail-skeleton__rows">
+        @for (fila of panel.filas; track $index) {
+        <div class="detail-skeleton__row">
+          <p-skeleton width="38%" height="0.8rem" />
+          <p-skeleton width="22%" height="0.8rem" />
+          <p-skeleton width="14%" height="0.8rem" />
+        </div>
+        }
+      </div>
+    </div>
+    }
+  </div>
+  } @else if (tramite) {
   <article
     class="detail-content"
-    [attr.aria-busy]="cargandoDetalle"
     [attr.aria-label]="'Detalle del trámite ' + tramite.id"
   >
     @if (erroresCarga.length) {
@@ -982,7 +1010,7 @@
       </ng-template>
     </div>
   </article>
-  } @else if (!cargandoDetalle) {
+  } @else {
   <div class="not-found" role="status">
     <span aria-hidden="true">!</span>
     <div>

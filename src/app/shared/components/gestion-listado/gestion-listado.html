@@ -45,46 +45,9 @@
   </div>
 
   <div class="table-region" [attr.aria-label]="ariaLabelTabla">
-    @if (loading) {
-    <div class="table-loading" role="status" aria-live="polite">
-      <div class="table-loading__message">
-        <p-progressspinner
-          strokeWidth="6"
-          fill="transparent"
-          animationDuration="1s"
-          ariaLabel="Cargando gestiones"
-        />
-        <span>Cargando gestiones</span>
-      </div>
-
-      <table
-        class="loading-table"
-        aria-hidden="true"
-        [class.loading-table--global]="mostrarResponsableInterno"
-      >
-        <thead>
-          <tr>
-            <th *ngFor="let columna of filasSkeleton">
-              <p-skeleton height="1rem" />
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let fila of filasSkeleton">
-            <td *ngFor="let columna of filasSkeleton">
-              <p-skeleton
-                [width]="columna === 0 ? '72%' : columna === 8 ? '58%' : '88%'"
-                height="0.85rem"
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    } @else {
     <p-table
       #tabla
-      [value]="gestiones"
+      [value]="loading ? sinGestiones : gestiones"
       [filters]="filtrosTabla"
       [globalFilterFields]="camposBusquedaGeneral"
       filterLocale="es-CL"
@@ -101,7 +64,7 @@
           : 'management-table management-table--desk'
       "
       showGridlines
-      [paginator]="true"
+      [paginator]="!loading"
       [rows]="rows"
       [first]="first"
       [pageLinks]="5"
@@ -506,6 +469,58 @@
       </ng-template>
 
       <ng-template #emptymessage>
+        @if (loading) {
+        <!-- Mientras carga, la tabla queda sin valores y las filas esqueleto se
+             dibujan aquí: así no las afectan los filtros u orden ya aplicados. -->
+        @for (fila of filasSkeleton; track fila; let primera = $first) {
+        <tr class="skeleton-row" [attr.aria-hidden]="primera ? null : true">
+          <td class="col-id">
+            @if (primera) {
+            <span class="visually-hidden" role="status">Cargando gestiones</span>
+            }
+            <p-skeleton width="4.5rem" height="0.9rem" />
+          </td>
+          <td class="col-station">
+            <p-skeleton width="3.25rem" height="0.9rem" />
+          </td>
+          <td class="col-address">
+            <p-skeleton [width]="anchoSkeleton(fila, 0)" height="0.8rem" />
+            <p-skeleton width="45%" height="0.8rem" styleClass="skeleton-second-line" />
+          </td>
+          <td class="col-town">
+            <p-skeleton [width]="anchoSkeleton(fila, 1)" height="0.8rem" />
+          </td>
+          <td class="col-rut">
+            <p-skeleton width="6.5rem" height="1.35rem" borderRadius="6px" />
+          </td>
+          <td class="col-business">
+            <p-skeleton [width]="anchoSkeleton(fila, 2)" height="0.8rem" />
+          </td>
+          @if (mostrarResponsableInterno) {
+          <td class="col-owner">
+            <p-skeleton [width]="anchoSkeleton(fila, 3)" height="0.8rem" />
+          </td>
+          }
+          <td class="col-date">
+            <p-skeleton width="5.25rem" height="0.8rem" />
+          </td>
+          <td class="col-traffic">
+            <span class="traffic-light skeleton-traffic-light">
+              <p-skeleton shape="circle" size="7px" />
+              <p-skeleton shape="circle" size="7px" />
+              <p-skeleton shape="circle" size="7px" />
+            </span>
+          </td>
+          <td class="col-options">
+            <span class="row-options">
+              <p-skeleton size="32px" borderRadius="7px" />
+              <p-skeleton shape="circle" size="32px" />
+              <p-skeleton size="32px" borderRadius="7px" />
+            </span>
+          </td>
+        </tr>
+        }
+        } @else {
         <tr>
           <td
             [attr.colspan]="mostrarResponsableInterno ? 10 : 9"
@@ -530,9 +545,9 @@
             }
           </td>
         </tr>
+        }
       </ng-template>
     </p-table>
-    }
   </div>
 </section>
 
