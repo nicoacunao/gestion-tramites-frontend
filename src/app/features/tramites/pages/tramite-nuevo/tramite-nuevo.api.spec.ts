@@ -333,6 +333,28 @@ describe("TramiteNuevo con API", () => {
     expect(management.createManagement).not.toHaveBeenCalled();
   });
 
+  it("muestra el error junto al campo solo después de intentar crear", () => {
+    const { componente } = crear();
+    componente.onTipoTramiteChange("1");
+    componente.onModalidadChange("principal");
+    completarFormulario(componente);
+    componente.form.solicitantePersonaId = "";
+
+    expect(componente.errorCampo("solicitantePersonaId")).toBe("");
+    expect(componente.estadoAcciones).toEqual({ texto: "Falta 1 dato por completar o revisar.", error: false });
+
+    componente.crearTramite();
+
+    expect(componente.errorCampo("solicitantePersonaId")).toBe("Selecciona el solicitante (jefe de zona).");
+    expect(componente.estadoAcciones.error).toBe(true);
+    expect(componente.erroresGenerales).toEqual([]);
+
+    componente.form.solicitantePersonaId = "8";
+
+    expect(componente.errorCampo("solicitantePersonaId")).toBe("");
+    expect(componente.estadoAcciones).toEqual({ texto: "Listo para crear el trámite.", error: false });
+  });
+
   it("acepta un jefe de zona distinto del asignado a la estación", () => {
     const { componente, management } = crear();
     componente.onTipoTramiteChange("1");

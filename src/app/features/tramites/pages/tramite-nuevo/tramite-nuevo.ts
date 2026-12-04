@@ -129,6 +129,27 @@ interface TipoTramite {
 
 type ModalidadCreacion = "principal" | "subtramite";
 
+type CampoGeneral =
+  | "estacionServicio"
+  | "prioridad"
+  | "responsableInterno"
+  | "estado"
+  | "solicitantePersonaId"
+  | "fechaApertura"
+  | "fechaEstimadaTermino";
+type ErroresCampo = Partial<Record<CampoGeneral, string>>;
+
+/** Orden de los campos en pantalla, para llevar el foco al primero con error. */
+const ORDEN_CAMPOS: CampoGeneral[] = [
+  "estacionServicio",
+  "prioridad",
+  "responsableInterno",
+  "estado",
+  "fechaApertura",
+  "solicitantePersonaId",
+  "fechaEstimadaTermino",
+];
+
 @Component({
   selector: "app-tramite-nuevo",
   standalone: true,
@@ -178,7 +199,7 @@ export class TramiteNuevo implements OnInit, OnDestroy {
       value: "principal" as ModalidadCreacion,
     },
     {
-      label: "Una gestión/subtrámite específico",
+      label: "Una gestión específica",
       descripcion: "Permite gestionar únicamente una alternativa específica.",
       value: "subtramite" as ModalidadCreacion,
     },
@@ -213,6 +234,8 @@ export class TramiteNuevo implements OnInit, OnDestroy {
   creacionRequestId = "";
   /** Errores de validación detectados antes de enviar. */
   erroresValidacion: string[] = [];
+  /** Después del primer intento de crear, los errores se muestran y se actualizan en vivo. */
+  intentoCrear = false;
   /** Partes que no se pudieron registrar después de crear la gestión. */
   avisosCreacion: string[] = [];
   creando = false;
@@ -288,6 +311,38 @@ export class TramiteNuevo implements OnInit, OnDestroy {
     return tipo.tramitesEspecificos.some(
       (item) => item.id === this.form.tramiteEspecifico,
     );
+  }
+
+  /** Error visible de un campo de datos generales (solo después de intentar crear). */
+  errorCampo(campo: CampoGeneral): string {
+    return this.intentoCrear ? this.validarCampos()[campo] ?? "" : "";
+  }
+
+  /** Datos generales que faltan o tienen error. */
+  get camposPendientes(): number {
+    return Object.keys(this.validarCampos()).length;
+  }
+
+  /** Errores que no corresponden a un campo de datos generales (antecedentes, etapas, archivos). */
+  get erroresGenerales(): string[] {
+    const errores = this.intentoCrear ? this.validarFormulario() : this.erroresValidacion;
+    const deCampos = new Set(Object.values(this.validarCampos()));
+    return errores.filter((error) => !deCampos.has(error));
+  }
+
+  /** Texto de estado de la barra de acciones. */
+  get estadoAcciones(): { texto: string; error: boolean } {
+    if (!this.configuracionLista) {
+      return { texto: "Completa la selección del trámite para continuar.", error: false };
+    }
+    const pendientes = this.camposPendientes;
+    const generales = this.intentoCrear ? this.erroresGenerales.length : 0;
+    const total = pendientes + generales;
+    if (total === 0) {
+      return { texto: "Listo para crear el trámite.", error: false };
+    }
+    const texto = total === 1 ? "Falta 1 dato por completar o revisar." : `Faltan ${total} datos por completar o revisar.`;
+    return { texto, error: this.intentoCrear };
   }
 
   onTipoTramiteChange(tipoTramiteId: string | null): void {
@@ -743,6 +798,8 @@ export class TramiteNuevo implements OnInit, OnDestroy {
     this.avisosCreacion = [];
     this.erroresValidacion = this.validarFormulario();
     if (this.erroresValidacion.length > 0) {
+      this.intentoCrear = true;
+      this.enfocarPrimerError();
       return;
     }
 
@@ -786,34 +843,53 @@ export class TramiteNuevo implements OnInit, OnDestroy {
   }
 
   /** Reglas del backend comprobables antes de enviar. */
-  private validarFormulario(): string[] {
-    const errores: string[] = [];
+  /** Lleva la vista y el foco al primer campo con error, o al resumen de errores. */
+  private enfocarPrimerError(): void {
+    const errores = this.validarCampos();
+    const campo = ORDEN_CAMPOS.find((nombre) => errores[nombre]);
+    setTimeout(() => {
+      const destino = campo
+        ? document.getElementById(campo)
+        : document.getElementById("errores-creacion");
+      destino?.scrollIntoView({ behavior: "smooth", block: "center" });
+      destino?.focus({ preventScroll: true });
+    });
+  }
+
+  /** Errores de los datos generales, por campo, para mostrarlos junto a cada uno. */
+  private validarCampos(): ErroresCampo {
+    const errores: ErroresCampo = {};
     const f = this.form;
     if (!this.estacionesServicio.some(({ codigo }) => codigo === f.estacionServicio)) {
-      errores.push("Selecciona la estación de servicio.");
+      errores.estacionServicio = "Selecciona la estación de servicio.";
     }
     if (!PRIORIDADES.includes(f.prioridad as ManagementPriority)) {
-      errores.push("Selecciona la prioridad.");
+      errores.prioridad = "Selecciona la prioridad.";
     }
     if (!this.obtenerResponsableSeleccionado()) {
-      errores.push("Selecciona el responsable principal.");
+      errores.responsableInterno = "Selecciona el responsable principal.";
     }
     if (!this.estadosIniciales.includes(f.estado as ManagementStatus)) {
-      errores.push("Selecciona el estado inicial.");
+      errores.estado = "Selecciona el estado inicial.";
     }
     if (!this.opcionesSolicitante.some(({ id }) => id === f.solicitantePersonaId)) {
-      errores.push("Selecciona el solicitante (jefe de zona).");
+      errores.solicitantePersonaId = "Selecciona el solicitante (jefe de zona).";
     }
     const apertura = fechaVistaAIso(f.fechaApertura);
     const estimada = fechaVistaAIso(f.fechaEstimadaTermino);
     if (!apertura) {
-      errores.push("Ingresa una fecha de apertura válida.");
+      errores.fechaApertura = "Ingresa una fecha de apertura válida.";
     }
     if (f.fechaEstimadaTermino && !estimada) {
-      errores.push("Ingresa una fecha estimada de término válida o déjala vacía.");
+      errores.fechaEstimadaTermino = "Ingresa una fecha estimada de término válida o déjala vacía.";
     } else if (apertura && estimada && estimada < apertura) {
-      errores.push("La fecha estimada de término no puede ser anterior a la de apertura.");
+      errores.fechaEstimadaTermino = "La fecha estimada de término no puede ser anterior a la de apertura.";
     }
+    return errores;
+  }
+
+  private validarFormulario(): string[] {
+    const errores: string[] = Object.values(this.validarCampos());
     [...this.antecedentesRequeridos, ...this.antecedentesComplementarios]
       .filter((item) => ESTADOS_RECIBIDO.includes(item.estado) && !item.archivo)
       .forEach((item) => errores.push(

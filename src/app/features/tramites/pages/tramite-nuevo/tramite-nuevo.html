@@ -12,18 +12,6 @@
         <p-message severity="error" [text]="catalogosError" />
       </div>
       }
-      @if (erroresValidacion.length) {
-      <div class="creation-error" role="alert">
-        <p-message severity="warn">
-          <div>
-            <strong>Revisa los siguientes datos antes de crear el trámite:</strong>
-            <ul class="creation-error-list">
-              @for (error of erroresValidacion; track $index) { <li>{{ error }}</li> }
-            </ul>
-          </div>
-        </p-message>
-      </div>
-      }
       @if (creacionError) {
       <div class="creation-error" role="alert">
         <p-message severity="error" [text]="creacionError" />
@@ -219,7 +207,7 @@
             "
             class="related-processes"
           >
-            <span>Subtrámites y gestiones incluidos automáticamente</span>
+            <span>Gestiones incluidas automáticamente</span>
             <ul>
               <li *ngFor="let item of tramitesEspecificos">
                 {{ item.nombre }}
@@ -258,6 +246,7 @@
       <div class="section-heading">
         <div>
           <h2>Datos generales</h2>
+          <p class="section-note">Todos los campos son obligatorios, salvo los marcados como opcionales.</p>
         </div>
       </div>
 
@@ -267,6 +256,7 @@
             <label for="estacionServicio">ID de la estación de servicio</label>
             <p-select
               inputId="estacionServicio"
+              [invalid]="!!errorCampo('estacionServicio')"
               name="estacionServicio"
               [(ngModel)]="form.estacionServicio"
               [options]="estacionesServicio"
@@ -282,6 +272,9 @@
               styleClass="w-100"
               (ngModelChange)="onEstacionChange()"
             />
+            @if (errorCampo('estacionServicio')) {
+            <small class="field-error" role="alert">{{ errorCampo('estacionServicio') }}</small>
+            }
           </div>
         </div>
 
@@ -320,12 +313,16 @@
             <label for="prioridad">Prioridad</label>
             <p-select
               inputId="prioridad"
+              [invalid]="!!errorCampo('prioridad')"
               name="prioridad"
               [(ngModel)]="form.prioridad"
               [options]="prioridades"
               placeholder="Alta, media o baja"
               styleClass="w-100"
             />
+            @if (errorCampo('prioridad')) {
+            <small class="field-error" role="alert">{{ errorCampo('prioridad') }}</small>
+            }
           </div>
         </div>
 
@@ -334,6 +331,7 @@
             <label for="responsableInterno">Responsable principal</label>
             <p-select
               inputId="responsableInterno"
+              [invalid]="!!errorCampo('responsableInterno')"
               name="responsableInterno"
               [(ngModel)]="form.responsableInterno"
               [options]="opcionesResponsables"
@@ -347,6 +345,9 @@
               styleClass="w-100"
               (ngModelChange)="onResponsablePrincipalChange($event)"
             />
+            @if (errorCampo('responsableInterno')) {
+            <small class="field-error" role="alert">{{ errorCampo('responsableInterno') }}</small>
+            }
           </div>
         </div>
 
@@ -355,12 +356,16 @@
             <label for="estado">Estado inicial</label>
             <p-select
               inputId="estado"
+              [invalid]="!!errorCampo('estado')"
               name="estado"
               [(ngModel)]="form.estado"
               [options]="estadosIniciales"
               placeholder="Seleccione estado inicial"
               styleClass="w-100"
             />
+            @if (errorCampo('estado')) {
+            <small class="field-error" role="alert">{{ errorCampo('estado') }}</small>
+            }
             <small class="field-help">
               Borrador permite registrar la solicitud aunque todavía falten
               antecedentes para iniciar su gestión formal.
@@ -373,6 +378,7 @@
             <label for="fechaApertura">Fecha de apertura</label>
             <p-datepicker
               inputId="fechaApertura"
+              [invalid]="!!errorCampo('fechaApertura')"
               name="fechaApertura"
               [(ngModel)]="form.fechaApertura"
               dataType="string"
@@ -385,6 +391,9 @@
               styleClass="w-100"
               inputStyleClass="w-100"
             />
+            @if (errorCampo('fechaApertura')) {
+            <small class="field-error" role="alert">{{ errorCampo('fechaApertura') }}</small>
+            }
             <small class="field-help">
               Corresponde al momento en que comienza el registro o la gestión.
             </small>
@@ -396,6 +405,7 @@
             <label for="solicitantePersonaId">Solicitante</label>
             <p-select
               inputId="solicitantePersonaId"
+              [invalid]="!!errorCampo('solicitantePersonaId')"
               name="solicitantePersonaId"
               [(ngModel)]="form.solicitantePersonaId"
               [options]="opcionesSolicitante"
@@ -412,6 +422,9 @@
               [required]="true"
               styleClass="w-100"
             />
+            @if (errorCampo('solicitantePersonaId')) {
+            <small class="field-error" role="alert">{{ errorCampo('solicitantePersonaId') }}</small>
+            }
             <small class="field-help">
               Jefe de zona que solicita la gestión. Puede ser distinto del jefe
               asignado a la estación.
@@ -421,9 +434,10 @@
 
         <div class="col-12 col-md-6 col-xl-4">
           <div class="form-field">
-            <label for="fechaEstimadaTermino">Fecha estimada de término</label>
+            <label for="fechaEstimadaTermino">Fecha estimada de término <span class="optional-mark">(opcional)</span></label>
             <p-datepicker
               inputId="fechaEstimadaTermino"
+              [invalid]="!!errorCampo('fechaEstimadaTermino')"
               name="fechaEstimadaTermino"
               [(ngModel)]="form.fechaEstimadaTermino"
               dataType="string"
@@ -436,6 +450,9 @@
               styleClass="w-100"
               inputStyleClass="w-100"
             />
+            @if (errorCampo('fechaEstimadaTermino')) {
+            <small class="field-error" role="alert">{{ errorCampo('fechaEstimadaTermino') }}</small>
+            }
             <small class="field-help">
               Se utilizará para seguimiento de plazos, alertas y atrasos.
             </small>
@@ -754,6 +771,13 @@
 
             </tr>
           </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="4" class="table-empty">
+                Sin documentos complementarios. Agrégalos solo si el trámite los necesita.
+              </td>
+            </tr>
+          </ng-template>
         </p-table>
       </div>
 
@@ -806,137 +830,129 @@
         Completa la selección del trámite para cargar las etapas.
       </p>
 
-      <div
-        *ngIf="configuracionLista && etapasGestion.length"
-        class="antecedentes-table-scroll"
-      >
-        <p-table
-          [value]="etapasGestion"
-          styleClass="antecedentes-table hitos-table"
-          stripedRows
-          showGridlines
-        >
-          <ng-template #header>
-            <tr>
-              <th class="hito-column" scope="col">Etapa</th>
-              <th class="avance-hito-column" scope="col">Avance</th>
-              <th class="estado-hito-column" scope="col">Estado</th>
-              <th class="responsable-hito-column" scope="col">Responsable</th>
-              <th class="fecha-hito-column" scope="col">Fecha estimada</th>
-              <th class="fecha-hito-column" scope="col">Fecha real</th>
-              <th class="observacion-hito-column" scope="col">Observaciones</th>
-            </tr>
-          </ng-template>
+      @if (configuracionLista && etapasGestion.length) {
+      @let inicial = etapasGestion[0];
+      <div class="stage-initial">
+        <div class="stage-initial__heading">
+          <strong>Etapa inicial: {{ inicial.etapa }}</strong>
+          <span>{{ inicial.porcentaje }}% de avance</span>
+        </div>
 
-          <ng-template #body let-item let-i="rowIndex">
-            <tr [class.stage-row--disabled]="!puedeEditarEtapa(i)">
-              <td class="hito-column">
-                <strong class="hito-name">{{ i + 1 }}. {{ item.etapa }}</strong>
-              </td>
+        <div class="stage-initial__grid">
+          <div class="form-field">
+            <label for="estadoEtapa0">Estado</label>
+            <p-select
+              inputId="estadoEtapa0"
+              name="estadoEtapa0"
+              [(ngModel)]="inicial.estado"
+              (ngModelChange)="actualizarEstadoEtapa(0, $event)"
+              [options]="estadosEtapa"
+              appendTo="body"
+              styleClass="w-100"
+            />
+          </div>
 
-              <td class="avance-hito-column">
-                <strong>{{ item.porcentaje }}%</strong>
-              </td>
+          <div class="form-field">
+            <label for="responsableEtapa0">Responsable <span class="optional-mark">(opcional)</span></label>
+            <p-select
+              inputId="responsableEtapa0"
+              name="responsableEtapa0"
+              [(ngModel)]="inicial.responsable"
+              [options]="opcionesResponsables"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Seleccione responsable"
+              [filter]="true"
+              filterPlaceholder="Buscar responsable"
+              appendTo="body"
+              styleClass="w-100"
+            />
+          </div>
 
-              <td class="estado-hito-column">
-                <label class="visually-hidden" [for]="'estadoEtapa' + i">
-                  Estado de {{ item.etapa }}
-                </label>
-                <p-select
-                  [inputId]="'estadoEtapa' + i"
-                  [name]="'estadoEtapa' + i"
-                  [(ngModel)]="item.estado"
-                  (ngModelChange)="actualizarEstadoEtapa(i, $event)"
-                  [disabled]="!puedeEditarEtapa(i)"
-                  [options]="estadosEtapa"
-                  appendTo="body"
-                  styleClass="w-100"
-                />
-              </td>
+          <div class="form-field">
+            <label for="fechaEstimadaEtapa0">Fecha estimada <span class="optional-mark">(opcional)</span></label>
+            <p-datepicker
+              inputId="fechaEstimadaEtapa0"
+              name="fechaEstimadaEtapa0"
+              [(ngModel)]="inicial.fechaEstimada"
+              dataType="string"
+              dateFormat="dd-mm-yy"
+              placeholder="dd-mm-aaaa"
+              [showIcon]="true"
+              iconDisplay="input"
+              appendTo="body"
+              styleClass="w-100"
+              inputStyleClass="w-100"
+            />
+          </div>
 
-              <td class="responsable-hito-column">
-                <label class="visually-hidden" [for]="'responsableEtapa' + i">
-                  Responsable de {{ item.etapa }}
-                </label>
-                <p-select
-                  [inputId]="'responsableEtapa' + i"
-                  [name]="'responsableEtapa' + i"
-                  [disabled]="!puedeEditarEtapa(i)"
-                  [(ngModel)]="item.responsable"
-                  [options]="opcionesResponsables"
-                  optionLabel="label"
-                  optionValue="value"
-                  placeholder="Seleccione responsable"
-                  [filter]="true"
-                  filterPlaceholder="Buscar responsable"
-                  appendTo="body"
-                  styleClass="w-100"
-                />
-              </td>
+          <div class="form-field">
+            <label for="fechaRealEtapa0">Fecha real <span class="optional-mark">(opcional)</span></label>
+            <p-datepicker
+              inputId="fechaRealEtapa0"
+              name="fechaRealEtapa0"
+              [(ngModel)]="inicial.fechaReal"
+              dataType="string"
+              dateFormat="dd-mm-yy"
+              placeholder="dd-mm-aaaa"
+              [showIcon]="true"
+              iconDisplay="input"
+              appendTo="body"
+              styleClass="w-100"
+              inputStyleClass="w-100"
+            />
+          </div>
 
-              <td class="fecha-hito-column">
-                <label class="visually-hidden" [for]="'fechaEstimadaEtapa' + i">
-                  Fecha estimada de {{ item.etapa }}
-                </label>
-                <p-datepicker
-                  [inputId]="'fechaEstimadaEtapa' + i"
-                  [name]="'fechaEstimadaEtapa' + i"
-                  [disabled]="!puedeEditarEtapa(i)"
-                  [(ngModel)]="item.fechaEstimada"
-                  dataType="string"
-                  dateFormat="dd-mm-yy"
-                  placeholder="dd-mm-aaaa"
-                  [showIcon]="true"
-                  iconDisplay="input"
-                  appendTo="body"
-                  styleClass="w-100"
-                  inputStyleClass="w-100"
-                />
-              </td>
-
-              <td class="fecha-hito-column">
-                <label class="visually-hidden" [for]="'fechaRealEtapa' + i">
-                  Fecha real de {{ item.etapa }}
-                </label>
-                <p-datepicker
-                  [inputId]="'fechaRealEtapa' + i"
-                  [name]="'fechaRealEtapa' + i"
-                  [disabled]="!puedeEditarEtapa(i)"
-                  [(ngModel)]="item.fechaReal"
-                  dataType="string"
-                  dateFormat="dd-mm-yy"
-                  placeholder="dd-mm-aaaa"
-                  [showIcon]="true"
-                  iconDisplay="input"
-                  appendTo="body"
-                  styleClass="w-100"
-                  inputStyleClass="w-100"
-                />
-              </td>
-
-              <td class="observacion-hito-column">
-                <label class="visually-hidden" [for]="'observacionEtapa' + i">
-                  Observaciones de {{ item.etapa }}
-                </label>
-                <textarea
-                  pTextarea
-                  [id]="'observacionEtapa' + i"
-                  [name]="'observacionEtapa' + i"
-                  [disabled]="!puedeEditarEtapa(i)"
-                  [(ngModel)]="item.observacion"
-                  placeholder="Agregar observación breve"
-                  maxlength="300"
-                  [autoResize]="true"
-                  rows="1"
-                ></textarea>
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
+          <div class="form-field stage-initial__notes">
+            <label for="observacionEtapa0">Observaciones <span class="optional-mark">(opcional)</span></label>
+            <textarea
+              pTextarea
+              id="observacionEtapa0"
+              name="observacionEtapa0"
+              [(ngModel)]="inicial.observacion"
+              placeholder="Observación breve sobre el inicio del trámite"
+              maxlength="300"
+              [autoResize]="true"
+              rows="1"
+            ></textarea>
+          </div>
+        </div>
       </div>
+
+      <div class="stage-sequence">
+        <p class="stage-sequence__note">
+          Las etapas siguientes se habilitan al completar la anterior y se gestionan
+          desde el detalle del trámite.
+        </p>
+        <ol class="stage-sequence__list">
+          @for (etapa of etapasGestion; track $index; let primera = $first) {
+          <li [class.is-current]="primera">
+            <span class="stage-sequence__name">{{ etapa.etapa }}</span>
+            <span class="stage-sequence__percent">{{ etapa.porcentaje }}%</span>
+          </li>
+          }
+        </ol>
+      </div>
+      }
     </section>
 
+    @if (erroresGenerales.length) {
+    <div class="creation-error" id="errores-creacion" tabindex="-1" role="alert">
+      <p-message severity="warn">
+        <div>
+          <strong>Revisa lo siguiente antes de crear el trámite:</strong>
+          <ul class="creation-error-list">
+            @for (error of erroresGenerales; track $index) { <li>{{ error }}</li> }
+          </ul>
+        </div>
+      </p-message>
+    </div>
+    }
+
     <div class="form-actions">
+      <p class="form-actions__status" [class.form-actions__status--error]="estadoAcciones.error" aria-live="polite">
+        {{ estadoAcciones.texto }}
+      </p>
       <button
         pButton
         type="button"

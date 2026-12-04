@@ -18,7 +18,9 @@
 .app-content {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  /* clip recorta igual que hidden, pero no crea un contenedor de desplazamiento:
+     así los elementos sticky (barra de acciones) se fijan respecto de la ventana. */
+  overflow: clip;
 }
 
 .page-content {
@@ -27,7 +29,7 @@
   max-width: 100%;
   padding: var(--app-page-padding-y) var(--app-page-padding-x);
   box-sizing: border-box;
-  overflow-x: auto;
+  overflow-x: clip;
   background: var(--app-canvas);
 }
 
