@@ -2,23 +2,14 @@
   <app-breadcrumbs [items]="breadcrumbs" />
 
   <header class="page-heading">
-    <div>
-      <div class="page-title-row">
-        <h1 id="escritorio-title">Escritorio</h1>
-        <app-gestion-alcance-info
-          [titulo]="tituloInformacionAlcance"
-          [texto]="informacionAlcance"
-          ariaLabel="Información sobre las gestiones de tu escritorio"
-        />
-      </div>
+    <div class="page-title-row">
+      <h1 id="escritorio-title">Escritorio</h1>
+      <app-gestion-alcance-info
+        [titulo]="tituloInformacionAlcance"
+        [texto]="informacionAlcance"
+        ariaLabel="Información sobre las gestiones de tu escritorio"
+      />
     </div>
-
-    @if (!loading && !errorMessage) {
-    <div class="heading-summary" aria-label="Resumen del escritorio">
-      <strong>{{ gestiones.length }}</strong>
-      <span>{{ gestiones.length === 1 ? "gestión asociada" : "gestiones asociadas" }}</span>
-    </div>
-    }
   </header>
 
   @if (errorMessage) {

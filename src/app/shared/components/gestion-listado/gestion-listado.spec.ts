@@ -53,6 +53,31 @@ describe("GestionListado", () => {
     ]);
   });
 
+  it("filtra mientras se escribe en la búsqueda general", () => {
+    componente.first = 20;
+
+    componente.actualizarBusqueda("  Santiago ");
+
+    expect(componente.filtrosTabla["global"]).toEqual({ value: "santiago", matchMode: "contains" });
+    expect(componente.first).toBe(0);
+
+    componente.actualizarBusqueda("");
+
+    expect(componente.filtrosTabla["global"]).toBeUndefined();
+  });
+
+  it("aplica un filtro de columna apenas cambia la selección", () => {
+    componente.actualizarFiltroColumna("comuna", ["Providencia"]);
+
+    expect(componente.filtrosTabla["comuna"]).toEqual([
+      { value: ["Providencia"], matchMode: "in", operator: "and" },
+    ]);
+
+    componente.actualizarFiltroColumna("comuna", null);
+
+    expect(componente.filtrosPendientes.comuna).toEqual([]);
+  });
+
   it("limpia todos los filtros aplicados", () => {
     componente.busquedaGeneral = "Santiago";
     componente.filtrosPendientes.responsableInterno = ["José Luis Rosa"];

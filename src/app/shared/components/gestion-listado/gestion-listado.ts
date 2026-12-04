@@ -144,6 +144,18 @@ export class GestionListado {
     return campos;
   }
 
+  /** La búsqueda general filtra mientras se escribe. */
+  actualizarBusqueda(texto: string): void {
+    this.busquedaGeneral = texto ?? "";
+    this.buscarGestiones();
+  }
+
+  /** Los filtros de columna se aplican apenas cambia la selección. */
+  actualizarFiltroColumna(campo: keyof FiltrosPendientes, valores: string[] | null): void {
+    this.filtrosPendientes = { ...this.filtrosPendientes, [campo]: valores ?? [] };
+    this.buscarGestiones();
+  }
+
   buscarGestiones(): void {
     const filtros = this.construirFiltrosTabla();
 
@@ -174,11 +186,12 @@ export class GestionListado {
   }
 
   actualizarFiltroFecha(fechaIso: string): void {
-    this.fechaFiltroIso = fechaIso;
+    this.fechaFiltroIso = fechaIso ?? "";
+    this.buscarGestiones();
   }
 
   limpiarFiltroFecha(): void {
-    this.fechaFiltroIso = "";
+    this.actualizarFiltroFecha("");
   }
 
   abrirBitacora(gestion: GestionListadoItem): void {
