@@ -115,6 +115,15 @@ interface TipoTramite {
   segundoNivelLabel: string;
   requiereSeleccionSegundoNivelParaPrincipal: boolean;
   tramitesEspecificos: TramiteEspecifico[];
+  /**
+   * Sin gestiones N2 pero con documentos (N3+) colgando directo del N1:
+   * se omiten los pasos de modalidad y gestión específica.
+   */
+  sinSegundoNivel: boolean;
+  /** Documentos requeridos que dependen directo del N1 (solo si `sinSegundoNivel`). */
+  antecedentesDirectos: AntecedenteCatalogo[];
+  /** Documentos no requeridos que dependen directo del N1 (solo si `sinSegundoNivel`). */
+  complementariosDirectos: AntecedenteCatalogo[];
 }
 
 type ModalidadCreacion = "principal" | "subtramite";
@@ -283,6 +292,10 @@ export class TramiteNuevo implements OnInit, OnDestroy {
     this.modalidadCreacion = null;
     this.form.tramiteEspecifico = "";
     this.tramitesEspecificos = this.tipoSeleccionado?.tramitesEspecificos ?? [];
+    // Sin N2 no hay nada que elegir: se gestiona el trámite completo.
+    if (this.tipoSeleccionado?.sinSegundoNivel) {
+      this.modalidadCreacion = "principal";
+    }
     this.reconfigurarFormulario();
   }
 
@@ -550,18 +563,25 @@ export class TramiteNuevo implements OnInit, OnDestroy {
       subtramites = tipo.tramitesEspecificos;
     }
 
-    const antecedentes = this.construirAntecedentesDisponibles(subtramites);
+    const antecedentes = [
+      ...tipo.antecedentesDirectos,
+      ...this.construirAntecedentesDisponibles(subtramites),
+    ];
     this.antecedentesCatalogoPorId = new Map(
       antecedentes.map((antecedente) => [antecedente.id, antecedente]),
     );
     this.antecedentesDisponibles = antecedentes;
     const complementarios = new Map<string, AntecedenteCatalogo>();
-    [...this.complementariosCatalogo, ...subtramites.flatMap((gestion) => gestion.complementarios ?? [])]
+    [
+      ...this.complementariosCatalogo,
+      ...tipo.complementariosDirectos,
+      ...subtramites.flatMap((gestion) => gestion.complementarios ?? []),
+    ]
       .forEach((item) => complementarios.set(item.id, item));
     this.tiposDocumentoComplementario = [...complementarios.values()]
       .map(({ id, name }) => ({ label: name, value: id }));
 
-    if (!subtramites.length) {
+    if (!subtramites.length && !tipo.sinSegundoNivel) {
       return;
     }
 
@@ -1014,28 +1034,42 @@ export class TramiteNuevo implements OnInit, OnDestroy {
   /**
    * Arma cada tipo de trámite (N1 requerido, ya filtrado por el servicio) con
    * sus gestiones específicas (N2) y documentos (N3+) tomados del árbol.
+   * Si el N1 no tiene N2, sus documentos se toman directo del N1.
    */
   private construirTiposTramite(tipos: ManagementTypeNode[], arbol: ManagementTypeNode[]): TipoTramite[] {
     const hijos = this.agruparPorPadre(arbol);
-    return this.ordenarNodos(tipos).map((tipo) => ({
-      id: tipo.id,
-      nombre: tipo.name,
-      segundoNivelLabel: "Gestión específica",
-      requiereSeleccionSegundoNivelParaPrincipal: false,
-      tramitesEspecificos: this.ordenarNodos((hijos.get(tipo.id) ?? []).filter(({ level }) => level === 2)).map((gestion) => {
-        const documentos = this.descendientes(gestion.id, hijos);
-        return {
-          id: gestion.id,
-          nombre: gestion.name,
-          level: "N2" as const,
-          antecedentes: [
-            { ...this.aCatalogo(gestion, null), isSpecificManagement: true },
-            ...documentos.filter(({ required }) => required).map((doc) => this.aCatalogo(doc, doc.parentId)),
-          ],
-          complementarios: documentos.filter(({ required }) => !required).map((doc) => this.aCatalogo(doc, doc.parentId)),
-        };
-      }),
-    }));
+    return this.ordenarNodos(tipos).map((tipo) => {
+      const directos = hijos.get(tipo.id) ?? [];
+      const sinSegundoNivel = directos.length > 0 && !directos.some(({ level }) => level === 2);
+      // Los hijos directos del N1 quedan como raíz: el N1 no es seleccionable.
+      const documentosDirectos = sinSegundoNivel
+        ? this.descendientes(tipo.id, hijos).map((doc) =>
+            this.aCatalogo(doc, doc.parentId === tipo.id ? null : doc.parentId))
+        : [];
+
+      return {
+        id: tipo.id,
+        nombre: tipo.name,
+        segundoNivelLabel: "Gestión específica",
+        requiereSeleccionSegundoNivelParaPrincipal: false,
+        sinSegundoNivel,
+        antecedentesDirectos: documentosDirectos.filter(({ required }) => required),
+        complementariosDirectos: documentosDirectos.filter(({ required }) => !required),
+        tramitesEspecificos: this.ordenarNodos(directos.filter(({ level }) => level === 2)).map((gestion) => {
+          const documentos = this.descendientes(gestion.id, hijos);
+          return {
+            id: gestion.id,
+            nombre: gestion.name,
+            level: "N2" as const,
+            antecedentes: [
+              { ...this.aCatalogo(gestion, null), isSpecificManagement: true },
+              ...documentos.filter(({ required }) => required).map((doc) => this.aCatalogo(doc, doc.parentId)),
+            ],
+            complementarios: documentos.filter(({ required }) => !required).map((doc) => this.aCatalogo(doc, doc.parentId)),
+          };
+        }),
+      };
+    });
   }
 
   private agruparPorPadre(nodos: ManagementTypeNode[]): Map<string, ManagementTypeNode[]> {

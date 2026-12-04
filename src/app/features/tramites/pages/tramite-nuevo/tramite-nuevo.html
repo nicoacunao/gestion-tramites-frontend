@@ -110,7 +110,22 @@
 
       <ng-container *ngIf="tipoSeleccionado as tipo">
         <div class="configuration-context">
-          <div class="workflow-step scope-selection-step">
+          <div
+            *ngIf="tipo.sinSegundoNivel"
+            class="direct-documents-note"
+            role="note"
+          >
+            <strong>Este trámite no tiene gestiones específicas</strong>
+            <span>
+              Sus antecedentes dependen directamente del tipo de trámite, así
+              que se cargan sin pasos intermedios.
+            </span>
+          </div>
+
+          <div
+            *ngIf="!tipo.sinSegundoNivel"
+            class="workflow-step scope-selection-step"
+          >
             <div class="workflow-step-heading">
               <span class="workflow-step-number" aria-hidden="true">2</span>
               <div>
@@ -195,7 +210,11 @@
           </div>
 
           <div
-            *ngIf="modalidadCreacion === 'principal' && configuracionLista"
+            *ngIf="
+              modalidadCreacion === 'principal' &&
+              configuracionLista &&
+              tramitesEspecificos.length
+            "
             class="related-processes"
           >
             <span>Subtrámites y gestiones incluidos automáticamente</span>

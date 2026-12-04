@@ -21,6 +21,11 @@ const tipos: ManagementTypeNode[] = [
   { id: "2", parentId: "1", scopeId: null, name: "Solicitud de patente", level: 2, required: true },
   { id: "3", parentId: "2", scopeId: null, name: "Plano de planta", level: 3, required: true },
   { id: "5", parentId: "1", scopeId: null, name: "Renovación", level: 2, required: true },
+  // N1 sin N2: sus documentos N3 cuelgan directo del N1.
+  { id: "20", parentId: null, scopeId: "12", name: "Permiso de obra menor", level: 1, required: true },
+  { id: "21", parentId: "20", scopeId: null, name: "Croquis de obra", level: 3, required: true },
+  { id: "22", parentId: "21", scopeId: null, name: "Firma del arquitecto", level: 4, required: true },
+  { id: "23", parentId: "20", scopeId: null, name: "Boleta de pago", level: 3, required: true },
   // N1 no requerido: agrupa documentos complementarios; no es un tipo de trámite.
   { id: "59", parentId: null, scopeId: "11", name: "Antecedentes Complementarios", level: 1, required: false },
   { id: "61", parentId: "59", scopeId: null, name: "Informe de Bomberos", level: 3, required: false },
@@ -110,8 +115,9 @@ describe("TramiteNuevo con API", () => {
     expect(catalogo["documentosComplementarios"]).toHaveBeenCalled();
 
     expect(componente.catalogosCargando).toBe(false);
-    expect(componente.tiposTramite).toHaveLength(1);
+    expect(componente.tiposTramite).toHaveLength(2);
     const [tipo] = componente.tiposTramite;
+    expect(tipo.sinSegundoNivel).toBe(false);
     expect(tipo.tramitesEspecificos.map(({ nombre }) => nombre)).toEqual(["Renovación", "Solicitud de patente"]);
     const solicitud = tipo.tramitesEspecificos[1];
     expect(solicitud.antecedentes.map(({ id, level, parentBackgroundId }) => ({ id, level, parentBackgroundId }))).toEqual([
@@ -201,6 +207,36 @@ describe("TramiteNuevo con API", () => {
     expect(componente.mensajeCreacionVisible).toBe(true);
     expect(componente.avisosCreacion).toEqual([]);
     expect(componente.tramiteCreadoId).toBe("99");
+  });
+
+  it("omite modalidad y gestión específica cuando el tipo no tiene N2 y crea sus documentos N3", () => {
+    vi.useFakeTimers();
+    const { componente, management } = crear();
+    const permiso = componente.tiposTramite.find(({ id }) => id === "20")!;
+    expect(permiso.sinSegundoNivel).toBe(true);
+    expect(permiso.tramitesEspecificos).toEqual([]);
+
+    componente.onTipoTramiteChange("20");
+
+    expect(componente.modalidadCreacion).toBe("principal");
+    expect(componente.requiereSeleccionSegundoNivel).toBe(false);
+    expect(componente.configuracionLista).toBe(true);
+    // Los hijos directos del N1 quedan como raíz; el N4 conserva su padre N3.
+    expect(componente.antecedentesDisponibles.map(({ id, level, parentBackgroundId }) => ({ id, level, parentBackgroundId }))).toEqual([
+      { id: "23", level: "N3", parentBackgroundId: null },
+      { id: "21", level: "N3", parentBackgroundId: null },
+      { id: "22", level: "N4", parentBackgroundId: "21" },
+    ]);
+    expect(componente.antecedentesDisponibles.every((item) => componente.puedeSeleccionarAntecedente(item))).toBe(true);
+    expect(componente.etapasGestion.map(({ etapa }) => etapa)).toEqual(["Consulta", "Ingreso"]);
+
+    componente.antecedentesSeleccionadosBorrador = ["21", "22"];
+    componente.guardarSeleccionAntecedentes();
+    completarFormulario(componente);
+    componente.crearTramite();
+
+    expect(componente.erroresValidacion).toEqual([]);
+    expect(management.createBackground.mock.calls.map(([, body]) => body.managementTypeId)).toEqual(["20", "21", "22"]);
   });
 
   it("exige archivo para crear un antecedente como recibido y lo sube antes de fijar el estado", () => {

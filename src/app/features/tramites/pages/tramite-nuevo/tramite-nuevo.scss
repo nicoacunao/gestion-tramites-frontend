@@ -332,6 +332,30 @@
   border-top: 1px solid var(--creation-accent-muted);
 }
 
+// Reemplaza los pasos 2 y 3 cuando el tipo no tiene gestiones N2.
+.direct-documents-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--creation-accent);
+  border-radius: 0 8px 8px 0;
+  background: #ffffff;
+
+  strong {
+    color: #27364a;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  span {
+    max-width: 68ch;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
 .second-level-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

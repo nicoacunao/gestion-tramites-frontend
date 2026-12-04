@@ -48,6 +48,9 @@ describe("TramiteNuevo", () => {
         nombre: "Tipo A",
         segundoNivelLabel: "Gestión específica",
         requiereSeleccionSegundoNivelParaPrincipal: false,
+        sinSegundoNivel: false,
+        antecedentesDirectos: [],
+        complementariosDirectos: [],
         tramitesEspecificos: [
           {
             id: "gestion-a1",
@@ -74,6 +77,9 @@ describe("TramiteNuevo", () => {
         nombre: "Tipo B",
         segundoNivelLabel: "Gestión específica",
         requiereSeleccionSegundoNivelParaPrincipal: false,
+        sinSegundoNivel: false,
+        antecedentesDirectos: [],
+        complementariosDirectos: [],
         tramitesEspecificos: [
           {
             id: "gestion-b1",
@@ -244,6 +250,9 @@ describe("TramiteNuevo", () => {
         nombre: "Tipo jerárquico",
         segundoNivelLabel: "Gestión específica",
         requiereSeleccionSegundoNivelParaPrincipal: false,
+        sinSegundoNivel: false,
+        antecedentesDirectos: [],
+        complementariosDirectos: [],
         tramitesEspecificos: [
           {
             id: "gestion-jerarquia",
