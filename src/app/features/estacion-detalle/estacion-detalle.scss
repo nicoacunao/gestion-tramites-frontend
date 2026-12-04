@@ -196,7 +196,7 @@
 }
 
 .general-item--featured dd {
-  color: #174f87;
+  color: var(--app-primary-hover);
 }
 
 .general-edit-control,
@@ -213,7 +213,7 @@
   border: 1px solid #c9dcf0;
   border-radius: 8px;
   background: #f2f7fd;
-  color: #1d4f86;
+  color: var(--app-primary-hover);
   font-size: 13px;
   gap: 12px;
 

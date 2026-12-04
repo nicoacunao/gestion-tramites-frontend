@@ -2,7 +2,7 @@
   --log-ink: #182235;
   --log-muted: #65758b;
   --log-line: #dfe6ee;
-  --log-blue: #1d63ad;
+  --log-blue: var(--app-primary);
   display: block;
   color: var(--log-ink);
 }
@@ -46,7 +46,7 @@
   place-items: center;
   border-radius: 8px;
   background: #eaf3fd;
-  color: #2463a2;
+  color: var(--app-primary);
 
   svg {
     width: 18px;
@@ -101,7 +101,7 @@ textarea {
   }
 
   &:focus {
-    border-color: #3a78b7;
+    border-color: var(--app-primary);
     background: #fff;
     box-shadow: 0 0 0 3px rgb(29 99 173 / 12%);
   }
@@ -174,7 +174,7 @@ textarea {
   padding: 0 15px;
   align-items: center;
   justify-content: center;
-  border: 1px solid #175b9f;
+  border: 1px solid var(--app-primary-hover);
   border-radius: 7px;
   background: var(--log-blue);
   color: #fff;
@@ -196,8 +196,8 @@ textarea {
   }
 
   &:hover:not(:disabled) {
-    border-color: #124b84;
-    background: #175794;
+    border-color: var(--app-primary-active);
+    background: var(--app-primary-hover);
   }
 
   &:disabled {
@@ -208,7 +208,7 @@ textarea {
   }
 
   &:focus-visible {
-    outline: 3px solid rgb(37 99 235 / 22%);
+    outline: 3px solid rgb(15 95 110 / 22%);
     outline-offset: 2px;
   }
 }
@@ -314,7 +314,7 @@ textarea {
   height: 14px;
   border: 3px solid #fff;
   border-radius: 50%;
-  background: #2b6dae;
+  background: var(--app-primary);
   box-shadow: 0 0 0 2px #bad0e7;
 }
 

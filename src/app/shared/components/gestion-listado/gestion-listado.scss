@@ -118,19 +118,19 @@
 
 .search-button {
   min-width: 82px;
-  border: 1px solid #175b9f;
-  background: #1d63ad;
+  border: 1px solid var(--app-primary-hover);
+  background: var(--app-primary);
   color: #fff;
 
   &:hover {
-    border-color: #124b84;
-    background: #175794;
+    border-color: var(--app-primary-active);
+    background: var(--app-primary-hover);
   }
 }
 
 .clear-button:focus-visible,
 .search-button:focus-visible {
-  outline: 3px solid rgb(37 99 235 / 24%);
+  outline: 3px solid rgb(15 95 110 / 24%);
   outline-offset: 2px;
 }
 
@@ -241,7 +241,7 @@
     scrollbar-gutter: stable;
 
     &:focus-within {
-      outline: 3px solid rgb(37 99 235 / 18%);
+      outline: 3px solid rgb(15 95 110 / 18%);
       outline-offset: -3px;
     }
   }
@@ -466,7 +466,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #145eac;
+  color: var(--app-primary);
   cursor: pointer;
   font: inherit;
   font-weight: 750;
@@ -475,12 +475,12 @@
   text-underline-offset: 3px;
 
   &:hover {
-    color: #0a4683;
+    color: var(--app-primary-active);
   }
 
   &:focus-visible {
     border-radius: 3px;
-    outline: 2px solid #1d63ad;
+    outline: 2px solid var(--app-primary);
     outline-offset: 3px;
   }
 
@@ -569,7 +569,7 @@
   }
 
   &:focus-visible {
-    outline: 3px solid rgb(37 99 235 / 20%);
+    outline: 3px solid rgb(15 95 110 / 20%);
     outline-offset: 1px;
   }
 
@@ -594,11 +594,11 @@
 .option-button--bitacora {
   border-color: #9dbbd9;
   background: #edf5fd;
-  color: #1c5d9d;
+  color: var(--app-primary-hover);
 
   &:hover {
-    border-color: #1d63ad;
-    background: #1d63ad;
+    border-color: var(--app-primary);
+    background: var(--app-primary);
     color: #fff;
   }
 }
@@ -656,7 +656,7 @@
     border: 1px solid #b8c8da;
     border-radius: 6px;
     background: #fff;
-    color: #245b95;
+    color: var(--app-primary-hover);
     cursor: pointer;
     font-weight: 650;
   }

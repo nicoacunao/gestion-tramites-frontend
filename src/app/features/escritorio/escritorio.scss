@@ -1,5 +1,5 @@
 :host {
-  --desk-ink: #172033;
+  --desk-ink: var(--app-ink);
   display: block;
 }
 
@@ -10,7 +10,7 @@
 .escritorio-page {
   display: flex;
   width: 100%;
-  height: calc(95dvh - 186px);
+  height: calc(95dvh - var(--app-chrome-height) - var(--app-page-padding-y));
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
@@ -29,16 +29,18 @@ app-gestion-listado {
 
 .page-heading {
   display: flex;
-  margin: 24px 0 22px;
+  margin: 20px 0;
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
 
   h1 {
     margin: 0;
-    font-size: clamp(28px, 3vw, 38px);
-    letter-spacing: -0.035em;
-    line-height: 1.1;
+    color: var(--app-ink);
+    font-size: var(--app-fs-3xl);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
   }
 }
 
@@ -58,7 +60,7 @@ app-gestion-listado {
   background: #f3f8ff;
 
   strong {
-    color: #174f98;
+    color: var(--app-primary-hover);
     font-size: 24px;
     line-height: 1;
   }
@@ -82,8 +84,3 @@ app-gestion-listado {
   }
 }
 
-@media (max-width: 767px) {
-  .escritorio-page {
-    height: calc(95dvh - 158px);
-  }
-}

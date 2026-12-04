@@ -20,7 +20,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #2871d5;
+  color: var(--app-primary);
 }
 
 .home-grid {
@@ -104,7 +104,7 @@
     right: 0;
     left: 0;
     height: 3px;
-    background: #1e6fbd;
+    background: var(--app-primary);
     content: "";
   }
 
@@ -114,13 +114,13 @@
     box-shadow:
       0 9px 22px rgb(23 95 195 / 16%),
       0 2px 4px rgb(15 23 42 / 6%);
-    color: #124f91;
+    color: var(--app-primary-hover);
     transform: translateY(-2px);
   }
 
   &:focus-visible {
-    border-color: #2b74c5;
-    outline: 3px solid rgb(37 99 235 / 20%);
+    border-color: var(--app-primary);
+    outline: 3px solid rgb(15 95 110 / 20%);
     outline-offset: 2px;
   }
 
@@ -139,7 +139,7 @@
   border: 1px solid #cfe2f6;
   border-radius: 50%;
   background: #edf6ff;
-  color: #1766ad;
+  color: var(--app-primary);
 
   svg {
     width: 22px;
@@ -196,20 +196,20 @@
 }
 
 .quick-access-tile--active {
-  border-color: #1f6fbd;
+  border-color: var(--app-primary);
   background: linear-gradient(180deg, #eef6ff 0%, #e4f0ff 100%);
   box-shadow:
     0 9px 22px rgb(23 95 195 / 18%),
     0 0 0 1px rgb(31 111 189 / 8%);
-  color: #124f91;
+  color: var(--app-primary-hover);
 
   &::before {
-    background: #1766ad;
+    background: var(--app-primary);
   }
 
   .quick-access-icon {
-    border-color: #1766ad;
-    background: #1766ad;
+    border-color: var(--app-primary);
+    background: var(--app-primary);
     color: #fff;
   }
 }
@@ -220,7 +220,7 @@
 
   &:focus-visible {
     border-radius: 17px;
-    outline: 3px solid rgb(37 99 235 / 20%);
+    outline: 3px solid rgb(15 95 110 / 20%);
     outline-offset: 3px;
   }
 }
@@ -296,7 +296,7 @@
   padding: 0;
   flex: 0 0 30px;
   place-items: center;
-  color: #2871d5;
+  color: var(--app-primary);
 
   svg {
     width: 18px;
@@ -453,7 +453,7 @@
   border: 1px solid #c7daf2;
   border-radius: 999px;
   background: #edf5ff;
-  color: #175b9f;
+  color: var(--app-primary-hover);
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.02em;
@@ -543,7 +543,7 @@
   grid-area: action;
   align-items: center;
   justify-content: center;
-  color: #175fc3;
+  color: var(--app-primary);
   font-size: 11px;
   font-weight: 700;
   gap: 7px;
@@ -552,7 +552,7 @@
   &:hover,
   &:focus-visible {
     background: #edf4ff;
-    color: #175fc3;
+    color: var(--app-primary);
     outline: none;
   }
 
@@ -591,7 +591,7 @@
 
 :host ::ng-deep .user-data-heading .p-avatar {
   background: #dceaff;
-  color: #174f98;
+  color: var(--app-primary-hover);
   font-size: 20px;
   font-weight: 700;
 }
@@ -670,7 +670,7 @@
 
   input:focus,
   textarea:focus {
-    border-color: #2a70ca;
+    border-color: var(--app-primary);
     box-shadow: 0 0 0 3px rgb(42 112 202 / 12%);
   }
 
@@ -754,7 +754,7 @@
   border: 1px solid #cfe2f6;
   border-radius: 50%;
   background: #edf6ff;
-  color: #1766ad;
+  color: var(--app-primary);
 
   svg {
     width: 30px;
@@ -780,14 +780,14 @@
   margin: 18px 0 14px;
 
   .import-stations-button {
-    border-color: #2b74c5;
+    border-color: var(--app-primary);
     background: #fff;
-    color: #175b9f;
+    color: var(--app-primary-hover);
     white-space: nowrap;
 
     &:hover {
-      border-color: #1f6fbd;
-      background: #1f6fbd;
+      border-color: var(--app-primary);
+      background: var(--app-primary);
       color: #fff;
     }
 
@@ -837,23 +837,23 @@
     padding: 0;
     border: 0;
     background: none;
-    color: #175b9f;
+    color: var(--app-primary-hover);
     cursor: pointer;
     font: inherit;
     font-size: 11px;
     font-weight: 700;
     text-decoration: underline;
-    text-decoration-color: rgb(23 91 159 / 35%);
+    text-decoration-color: rgb(15 95 110 / 35%);
     text-underline-offset: 3px;
 
     &:hover {
-      color: #0f4479;
+      color: var(--app-primary-active);
       text-decoration-color: currentcolor;
     }
 
     &:focus-visible {
       border-radius: 3px;
-      outline: 2px solid #175b9f;
+      outline: 2px solid var(--app-primary-hover);
       outline-offset: 2px;
     }
   }
@@ -907,7 +907,7 @@
   border: 1px solid #cfe0f4;
   border-radius: 50%;
   background: #f2f7fd;
-  color: #5a8dc2;
+  color: var(--p-primary-400);
   font-size: 24px;
   line-height: 1;
   place-items: center;
@@ -938,7 +938,7 @@
     place-items: center;
     border-radius: 50%;
     background: #e8f2ff;
-    color: #1e66ac;
+    color: var(--app-primary);
     font-size: 11px;
     font-weight: 750;
   }

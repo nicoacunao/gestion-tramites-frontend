@@ -1,12 +1,11 @@
 import { Component } from "@angular/core";
-import { MatIconModule } from "@angular/material/icon";
 import { Router, RouterLink } from "@angular/router";
 import { MenuItem } from "primeng/api";
 import { Menubar } from "primeng/menubar";
 
 @Component({
   selector: "app-menu",
-  imports: [MatIconModule, Menubar, RouterLink],
+  imports: [Menubar, RouterLink],
   templateUrl: "./menu.html",
   styleUrl: "./menu.scss",
 })
@@ -15,25 +14,21 @@ export class MenuComponent {
     {
       id: "home",
       label: "Home",
-      icon: "home",
       routerLink: "/home",
     },
     {
       id: "escritorio",
       label: "Escritorio",
-      icon: "space_dashboard",
       routerLink: "/escritorio",
     },
     {
       id: "todas-las-gestiones",
       label: "Todas las gestiones",
-      icon: "format_list_bulleted",
       routerLink: "/todas-las-gestiones",
     },
     {
       id: "ingreso-proyecto",
       label: "Ingreso proyecto",
-      icon: "add_box",
       routerLink: "/tramites/nuevo",
     },
   ];

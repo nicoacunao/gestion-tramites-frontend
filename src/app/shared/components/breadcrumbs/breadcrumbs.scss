@@ -5,13 +5,20 @@
 :host ::ng-deep .app-breadcrumbs {
   background: transparent;
   padding: 0;
-  font-size: 15px;
-}
+  font-size: var(--app-fs-sm);
 
-:host ::ng-deep .app-breadcrumbs .p-breadcrumb-item-link:hover {
-  text-decoration: underline;
-}
+  .p-breadcrumb-item-link,
+  .p-breadcrumb-item-icon {
+    color: var(--app-text-muted);
+  }
 
-:host ::ng-deep .app-breadcrumbs .p-breadcrumb-item:last-child {
-  font-weight: 500;
+  .p-breadcrumb-item-link:hover {
+    color: var(--app-text);
+    text-decoration: underline;
+  }
+
+  .p-breadcrumb-item:last-child .p-breadcrumb-item-link {
+    color: var(--app-text);
+    font-weight: 500;
+  }
 }

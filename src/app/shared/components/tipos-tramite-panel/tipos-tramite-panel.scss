@@ -3,7 +3,7 @@
   --tt-muted: #64748b;
   --tt-line: #e2e8f0;
   --tt-guide: #c9d8ea;
-  --tt-blue: #1e5fa8;
+  --tt-blue: var(--app-primary);
   --tt-blue-soft: #e4eefa;
   /* Sangría por nivel que aplica PrimeNG al botón de expandir. */
   --tt-indent: 16px;
@@ -54,9 +54,9 @@
 }
 
 .tipos-toggle-all {
-  border-color: #2b74c5;
+  border-color: var(--app-primary);
   background: #fff;
-  color: #175b9f;
+  color: var(--app-primary-hover);
   white-space: nowrap;
 }
 

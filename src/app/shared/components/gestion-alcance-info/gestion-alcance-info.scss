@@ -8,7 +8,7 @@
   height: 30px;
   padding: 0;
   flex: 0 0 auto;
-  color: #64748b;
+  color: var(--app-text-muted);
 
   svg {
     width: 17px;
@@ -22,14 +22,14 @@
   strong {
     display: block;
     margin-bottom: 6px;
-    color: #1f2937;
-    font-size: 14px;
+    color: var(--app-ink);
+    font-size: var(--app-fs-md);
   }
 
   p {
     margin: 0;
-    color: #64748b;
-    font-size: 13px;
+    color: var(--app-text-muted);
+    font-size: var(--app-fs-sm);
     line-height: 1.5;
   }
 }

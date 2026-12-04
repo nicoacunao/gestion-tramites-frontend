@@ -7,100 +7,84 @@
 
 .main-menu {
   width: 100%;
-  background: #0f172a;
-  box-shadow: 0 4px 12px rgb(15 23 42 / 0.16);
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-surface);
 }
 
 .portal-menubar {
-  --p-menubar-background: #0f172a;
-  --p-menubar-border-color: #0f172a;
+  --p-menubar-background: var(--app-surface);
+  --p-menubar-border-color: transparent;
   --p-menubar-border-radius: 0;
-  --p-menubar-color: #f8fafc;
-  --p-menubar-padding: 0 44px;
-  --p-menubar-gap: 8px;
-  --p-menubar-item-color: #cbd5e1;
-  --p-menubar-item-focus-color: #ffffff;
-  --p-menubar-item-focus-background: rgb(255 255 255 / 0.1);
-  --p-menubar-item-active-color: #ffffff;
-  --p-menubar-item-active-background: rgb(37 99 235 / 0.82);
-  --p-menubar-item-border-radius: 8px;
-  --p-menubar-item-padding: 12px 14px;
-  --p-menubar-submenu-background: #111c30;
-  --p-menubar-submenu-border-color: #26344c;
-  --p-menubar-submenu-border-radius: 10px;
-  --p-menubar-submenu-shadow: 0 16px 32px rgb(2 6 23 / 0.32);
-  --p-menubar-submenu-icon-color: #94a3b8;
-  --p-menubar-submenu-icon-focus-color: #ffffff;
-  --p-menubar-mobile-button-color: #e2e8f0;
-  --p-menubar-mobile-button-hover-color: #ffffff;
-  --p-menubar-mobile-button-hover-background: rgb(255 255 255 / 0.1);
-  min-height: 58px;
-}
-
-.menu-heading {
-  display: flex;
-  align-items: center;
-  padding-right: 18px;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  gap: 9px;
-}
-
-.menu-heading mat-icon {
-  width: 21px;
-  height: 21px;
-  color: #60a5fa;
-  font-size: 21px;
+  --p-menubar-color: var(--app-text);
+  --p-menubar-padding: 0 var(--app-page-padding-x);
+  --p-menubar-gap: 4px;
+  --p-menubar-item-color: var(--app-text-muted);
+  --p-menubar-item-focus-color: var(--app-text);
+  --p-menubar-item-focus-background: transparent;
+  --p-menubar-item-active-color: var(--app-primary);
+  --p-menubar-item-active-background: transparent;
+  --p-menubar-item-border-radius: 0;
+  --p-menubar-item-padding: 0;
+  min-height: 48px;
 }
 
 .menu-link {
+  position: relative;
   display: flex;
-  width: 100%;
-  min-height: 42px;
+  height: 48px;
   align-items: center;
-  padding: 10px 13px;
-  border-radius: 8px;
-  color: #cbd5e1;
-  font-size: 14px;
+  padding: 0 12px;
+  color: var(--app-text-muted);
+  font-size: var(--app-fs-md);
   font-weight: 500;
   text-decoration: none;
-  gap: 9px;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
+  gap: 8px;
+  transition: color 150ms ease;
 
-.menu-link:hover,
-.menu-link:focus-visible {
-  background: rgb(255 255 255 / 0.1);
-  color: #ffffff;
-  outline: none;
-}
+  /* Subrayado que marca la sección activa. */
+  &::after {
+    position: absolute;
+    right: 12px;
+    bottom: -1px;
+    left: 12px;
+    height: 2px;
+    background: transparent;
+    content: "";
+  }
 
-.menu-link:focus-visible {
-  box-shadow: 0 0 0 3px rgb(96 165 250 / 0.32);
+  &:hover {
+    color: var(--app-text);
+  }
+
+  &:focus-visible {
+    border-radius: var(--app-radius-sm);
+    outline: none;
+    box-shadow: inset var(--app-focus-ring);
+    color: var(--app-text);
+  }
 }
 
 .menu-link--active {
-  background: #1d4ed8;
-  color: #ffffff;
+  color: var(--app-primary);
+  font-weight: 600;
+
+  &::after {
+    background: var(--app-primary);
+  }
+
+  &:hover {
+    color: var(--app-primary);
+  }
 }
 
-.menu-link--disabled {
-  color: #64748b;
-  cursor: not-allowed;
-}
-
-.menu-link mat-icon {
+.menu-icon {
+  width: 18px;
+  height: 18px;
   flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  font-size: 20px;
-}
-
-.submenu-indicator {
-  margin-left: 2px;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
 }
 
 :host ::ng-deep {
@@ -113,52 +97,12 @@
   }
 
   .portal-menubar .p-menubar-item-content {
-    border-radius: 8px;
+    border-radius: 0;
+    background: transparent;
   }
 
   .portal-menubar .p-menubar-item-link {
     padding: 0;
-  }
-
-  .portal-menubar .p-menubar-submenu {
-    min-width: 230px;
-    padding: 8px;
-  }
-
-  .portal-menubar .p-disabled {
-    opacity: 1;
-  }
-}
-
-@media (max-width: 767px) {
-  .portal-menubar {
-    --p-menubar-padding: 0 16px;
-    min-height: 54px;
-  }
-
-  .menu-heading {
-    padding-right: 0;
-  }
-
-  :host ::ng-deep {
-    .portal-menubar .p-menubar-root-list {
-      top: calc(100% + 8px);
-      right: 12px;
-      left: 12px;
-      width: auto;
-      padding: 8px;
-      border: 1px solid #26344c;
-      border-radius: 10px;
-      background: #0f172a;
-      box-shadow: 0 18px 40px rgb(2 6 23 / 0.36);
-    }
-
-    .portal-menubar .p-menubar-submenu {
-      min-width: 0;
-      padding: 4px 0 4px 16px;
-      border: 0;
-      box-shadow: none;
-    }
   }
 }
 
