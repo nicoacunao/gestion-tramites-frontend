@@ -143,6 +143,12 @@ export class TramiteDetalle {
   private _visible = false;
   private ultimaRevisionEnviada: string | null = null;
 
+  /**
+   * Código visible de la gestión (p. ej. N1-MUN-001), entregado por el listado
+   * para mostrarlo en el título incluso mientras se carga el detalle.
+   */
+  @Input() codigo: string | null = null;
+
   @Input()
   set visible(visible: boolean) {
     const seAbreDetalle = visible && !this._visible;

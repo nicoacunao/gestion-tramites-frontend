@@ -115,6 +115,8 @@ export class GestionListado {
   gestionBitacoraSeleccionada: GestionBitacora | null = null;
   bitacoraVisible = false;
   tramiteDetalleId: string | number | null = null;
+  /** Código visible de la gestión (p. ej. N1-MUN-001) para el título del detalle. */
+  tramiteDetalleCodigo: string | null = null;
   detalleTramiteVisible = false;
 
   get cantidadResultados(): number {
@@ -190,6 +192,7 @@ export class GestionListado {
     }
 
     this.tramiteDetalleId = gestion.id;
+    this.tramiteDetalleCodigo = gestion.codigo;
     this.detalleTramiteVisible = true;
   }
 
@@ -239,6 +242,7 @@ export class GestionListado {
 
     if (gestion?.tieneDetalle !== false) {
       this.tramiteDetalleId = gestion?.id ?? null;
+      this.tramiteDetalleCodigo = gestion?.codigo ?? null;
       this.detalleTramiteVisible = Boolean(gestion);
     }
   }

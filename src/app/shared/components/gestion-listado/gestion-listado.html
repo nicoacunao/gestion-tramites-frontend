@@ -82,7 +82,7 @@
         <tr>
           <th class="col-id" pSortableColumn="codigo">
             <div class="column-heading">
-              <span>ID del trámite</span>
+              <span>ID</span>
               <p-sortIcon field="codigo" />
               <p-columnFilter
                 field="codigo"
@@ -107,7 +107,7 @@
                     [showToggleAll]="false"
                     [filter]="true"
                     filterPlaceHolder="Buscar ID"
-                    ariaFilterLabel="Buscar ID del trámite"
+                    ariaFilterLabel="Buscar ID"
                     emptyMessage="Sin opciones"
                     emptyFilterMessage="Sin resultados"
                     scrollHeight="220px"
@@ -361,7 +361,7 @@
               (click)="abrirDetalle(gestion)"
               [pTooltip]="
                 gestion.tieneDetalle !== false
-                  ? 'Ver detalle del trámite'
+                  ? 'Ver detalle de la gestión'
                   : 'Detalle disponible próximamente'
               "
               tooltipPosition="top"
@@ -559,5 +559,6 @@
 <app-tramite-detalle
   [(visible)]="detalleTramiteVisible"
   [tramiteId]="tramiteDetalleId"
+  [codigo]="tramiteDetalleCodigo"
   (tramiteActualizado)="actualizarGestion($event)"
 />

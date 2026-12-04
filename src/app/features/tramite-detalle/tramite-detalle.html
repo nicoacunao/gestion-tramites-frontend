@@ -25,7 +25,7 @@
       <div class="dialog-title__content">
         <span class="dialog-title__eyebrow">Detalle del trámite</span>
         <div class="dialog-title__heading">
-          <h2>Trámite #{{ tramite?.id ?? tramiteId }}</h2>
+          <h2>{{ tramite?.codigo || codigo || tramiteId }}</h2>
           @if (tramite && !cargandoDetalle) {
           <p-tag
             [severity]="obtenerSeveridadEstado(tramite.estado)"
@@ -89,7 +89,7 @@
   } @else if (tramite) {
   <article
     class="detail-content"
-    [attr.aria-label]="'Detalle del trámite ' + tramite.id"
+    [attr.aria-label]="'Detalle de la gestión ' + (tramite.codigo || tramite.id)"
   >
     @if (erroresCarga.length) {
     <div class="detail-alert detail-alert--error" role="alert">
@@ -1015,7 +1015,7 @@
     <span aria-hidden="true">!</span>
     <div>
       <h3>Trámite no encontrado</h3>
-      <p>No existe un trámite registrado con el ID {{ tramiteId }}.</p>
+      <p>No existe un trámite registrado con el ID {{ codigo || tramiteId }}.</p>
     </div>
   </div>
   }
