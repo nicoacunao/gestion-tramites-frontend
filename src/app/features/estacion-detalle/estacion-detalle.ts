@@ -14,7 +14,7 @@ import { DialogModule } from "primeng/dialog";
 import { InfoCircleIcon } from "primeng/icons/infocircle";
 import { InputTextModule } from "primeng/inputtext";
 import { PopoverModule } from "primeng/popover";
-import { ProgressSpinnerModule } from "primeng/progressspinner";
+import { ProgressBarModule } from "primeng/progressbar";
 import { SelectModule } from "primeng/select";
 import { Subscription, finalize } from "rxjs";
 import { ApiClientError, mensajeDeError } from "../../shared/services/api-base";
@@ -93,7 +93,7 @@ function desdeResumen(resumen: BackendStation): CatalogStation {
     InfoCircleIcon,
     InputTextModule,
     PopoverModule,
-    ProgressSpinnerModule,
+    ProgressBarModule,
     SelectModule,
   ],
   templateUrl: "./estacion-detalle.html",

@@ -1,5 +1,4 @@
 import {
-  afterNextRender,
   ChangeDetectorRef,
   Component,
   DestroyRef,
@@ -7,7 +6,6 @@ import {
   ElementRef,
   inject,
   QueryList,
-  ViewChild,
   ViewChildren,
 } from "@angular/core";
 import {
@@ -42,6 +40,7 @@ import { StationApiService } from "../../shared/services/station-api";
 import { EstacionDetalle, etiquetaEstadoEstacion, severidadEstadoEstacion } from "../estacion-detalle/estacion-detalle";
 import { tipoNivel1 } from "../../shared/services/management-presentation";
 import { TiposTramitePanel } from "../../shared/components/tipos-tramite-panel/tipos-tramite-panel";
+import { GestionAlcanceInfo } from "../../shared/components/gestion-alcance-info/gestion-alcance-info";
 
 type QuickAccessId = "datos" | "estaciones" | "tareas" | "tipos" | "reporte";
 type TaskSeverity = "success" | "warn" | "danger";
@@ -50,7 +49,6 @@ type TrafficLightStatus = TrafficLight;
 interface QuickAccess {
   id: QuickAccessId;
   title: string;
-  caption: string;
   status?: string;
 }
 
@@ -152,6 +150,29 @@ export function importPersonError(error: ApiClientError | undefined): ImportPers
   };
 }
 
+/** Estación del catálogo (`/catalogos/items`) con la forma del listado paginado. */
+function aBackendStation(station: CatalogStation): BackendStation {
+  return {
+    stationId: station.id,
+    legalName: station.legalName,
+    address: station.address,
+    comuna: station.commune,
+    zoneManagerId: station.zoneManagerId,
+    commercialManagerId: station.commercialManagerId,
+    zoneManager: station.zoneManager ?? null,
+    commercialManager: station.commercialManager ?? null,
+    companyRut: station.companyRut ?? null,
+    legalRepresentative: station.legalRepresentative ?? null,
+    legalRepresentativeRut: station.legalRepresentativeRut ?? null,
+    estado: station.estado,
+  };
+}
+
+/** Minúsculas y sin tildes, para que "vina" encuentre "Viña". */
+function normalizarBusqueda(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
 @Component({
   selector: "app-home",
   standalone: true,
@@ -162,6 +183,7 @@ export function importPersonError(error: ApiClientError | undefined): ImportPers
     DataViewModule,
     DialogModule,
     EstacionDetalle,
+    GestionAlcanceInfo,
     FileUploadModule,
     InputTextModule,
     ReactiveFormsModule,
@@ -182,18 +204,11 @@ export class Home {
   private readonly messageService = inject(MessageService);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
-  @ViewChild("homeTabPanel", { read: ElementRef })
-  private homeTabPanel?: ElementRef<HTMLElement>;
-
   @ViewChildren("quickAccessTab", { read: ElementRef })
   private quickAccessTabs?: QueryList<ElementRef<HTMLButtonElement>>;
 
-  @ViewChild("quickAccessGrid", { read: ElementRef })
-  private quickAccessGrid?: ElementRef<HTMLElement>;
-
   activeAccessId: QuickAccessId = "tareas";
   /** Hay accesos rápidos ocultos bajo el borde de la columna con scroll. */
-  quickAccessHasMore = false;
 
   readonly user = this.userSession.currentUser;
 
@@ -240,33 +255,13 @@ export class Home {
   savingProfile = false;
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Pestañas de Inicio, ordenadas por uso. */
   readonly quickAccesses: QuickAccess[] = [
-    {
-      id: "datos",
-      title: "Mis datos",
-      caption: "Perfil y cuenta",
-    },
-    {
-      id: "estaciones",
-      title: "Datos estaciones de servicio",
-      caption: "Información de estaciones",
-    },
-    {
-      id: "tareas",
-      title: "Mis tareas",
-      caption: "Gestiones asignadas",
-    },
-    {
-      id: "tipos",
-      title: "Tipos de trámite",
-      caption: "Catálogo y jerarquía",
-    },
-    {
-      id: "reporte",
-      title: "Reporte",
-      caption: "Reportes y documentos",
-      status: "Próximamente",
-    },
+    { id: "tareas", title: "Mis tareas" },
+    { id: "estaciones", title: "Estaciones" },
+    { id: "tipos", title: "Tipos de trámite" },
+    { id: "datos", title: "Mis datos" },
+    { id: "reporte", title: "Reporte", status: "Próximamente" },
   ];
 
   tasks: HomeTask[] = [];
@@ -287,6 +282,15 @@ export class Home {
   private stationsFailedPage = 1;
   stationsLoading = true;
   stationsError = "";
+
+  /** Búsqueda en Estaciones: filtra en el navegador sobre el catálogo completo. */
+  stationSearch = "";
+  private stationCatalog: BackendStation[] | null = null;
+  private stationCatalogRequest?: Subscription;
+  stationSearchLoading = false;
+  stationSearchError = "";
+  stationSearchResults: BackendStation[] = [];
+  stationSearchPage = 1;
   /** Estación abierta en el modal de detalle. */
   stationDetail: BackendStation | null = null;
   stationDetailVisible = false;
@@ -312,20 +316,93 @@ export class Home {
       }
     });
     this.loadTasks();
-    afterNextRender(() => {
-      const grid = this.quickAccessGrid?.nativeElement;
-      if (!grid || typeof ResizeObserver === "undefined") return;
-      const observer = new ResizeObserver(() => this.updateQuickAccessOverflow());
-      observer.observe(grid);
-      this.destroyRef.onDestroy(() => observer.disconnect());
-      this.updateQuickAccessOverflow();
-    });
     this.loadStations();
   }
 
   /** `true` mientras no se ha cargado ninguna página (se muestra el skeleton). */
   get stationsInitialLoading(): boolean {
     return this.stationsLoading && this.stations.length === 0;
+  }
+
+  /** `true` cuando hay un texto de búsqueda activo. */
+  get searchingStations(): boolean {
+    return this.stationSearch.trim().length > 0;
+  }
+
+  /** Filas que muestra la tabla: la página del backend o la del resultado de búsqueda. */
+  get stationRows(): BackendStation[] {
+    if (!this.searchingStations) return this.stations;
+    const start = (this.stationSearchPage - 1) * this.stationPageSize;
+    return this.stationSearchResults.slice(start, start + this.stationPageSize);
+  }
+
+  get stationRowsTotal(): number {
+    return this.searchingStations ? this.stationSearchResults.length : this.stationsTotal;
+  }
+
+  get stationRowsPage(): number {
+    return this.searchingStations ? this.stationSearchPage : this.stationsPage;
+  }
+
+  onStationSearch(value: string): void {
+    this.stationSearch = value;
+    this.stationSearchPage = 1;
+    if (!this.searchingStations) return;
+    if (this.stationCatalog) {
+      this.filterStations();
+      return;
+    }
+    this.loadStationCatalog();
+  }
+
+  /** Adelanta la carga del catálogo al enfocar el buscador, para que el primer resultado llegue antes. */
+  prefetchStationCatalog(): void {
+    if (!this.stationCatalog) this.loadStationCatalog();
+  }
+
+  clearStationSearch(): void {
+    this.onStationSearch("");
+  }
+
+  retryStationSearch(): void {
+    this.loadStationCatalog();
+  }
+
+  private loadStationCatalog(): void {
+    if (this.stationCatalogRequest) return;
+    this.stationSearchLoading = true;
+    this.stationSearchError = "";
+    this.stationCatalogRequest = this.catalogApi.catalogStations().pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (catalog) => {
+        this.stationCatalogRequest = undefined;
+        this.stationCatalog = catalog.map(aBackendStation);
+        this.stationSearchLoading = false;
+        this.filterStations();
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.stationCatalogRequest = undefined;
+        this.stationSearchLoading = false;
+        this.stationSearchError = error instanceof ApiClientError
+          ? error.message
+          : "No pudimos cargar las estaciones para buscar. Intenta de nuevo.";
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  private filterStations(): void {
+    const terms = normalizarBusqueda(this.stationSearch).split(/\s+/).filter(Boolean);
+    this.stationSearchResults = (this.stationCatalog ?? []).filter((station) => {
+      const haystack = normalizarBusqueda(
+        [station.stationId, station.legalName, station.address, station.comuna, station.zoneManager]
+          .filter(Boolean)
+          .join(" "),
+      );
+      return terms.every((term) => haystack.includes(term));
+    });
   }
 
   loadStations(page = 1, force = false): void {
@@ -379,6 +456,16 @@ export class Home {
 
   onStationsPage(event: TablePageEvent): void {
     const pageSize = event.rows || this.stationPageSize;
+    if (this.searchingStations) {
+      if (pageSize !== this.stationPageSize) {
+        this.stationPageSize = pageSize;
+        this.stationPageCache.clear();
+        this.stationsPage = 1;
+        this.loadStations(1, true);
+      }
+      this.stationSearchPage = Math.floor(event.first / pageSize) + 1;
+      return;
+    }
     const page = Math.floor(event.first / pageSize) + 1;
     if (pageSize !== this.stationPageSize) {
       // Las páginas guardadas tienen el tamaño anterior: se descartan y se vuelve al inicio.
@@ -466,31 +553,9 @@ export class Home {
   }
 
 
-  /** Marca si quedan accesos rápidos por debajo del área visible de la columna. */
-  updateQuickAccessOverflow(): void {
-    const grid = this.quickAccessGrid?.nativeElement;
-    const hasMore = !!grid && grid.scrollHeight - grid.scrollTop - grid.clientHeight > 2;
-    if (hasMore !== this.quickAccessHasMore) {
-      this.quickAccessHasMore = hasMore;
-      this.changeDetector.markForCheck();
-    }
-  }
 
-  selectQuickAccess(id: QuickAccessId, scrollPanel = true): void {
+  selectQuickAccess(id: QuickAccessId): void {
     this.activeAccessId = id;
-
-    if (
-      scrollPanel &&
-      typeof window !== "undefined" &&
-      window.matchMedia("(max-width: 700px)").matches
-    ) {
-      requestAnimationFrame(() => {
-        this.homeTabPanel?.nativeElement.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      });
-    }
   }
 
   handleTabKey(event: KeyboardEvent, currentId: QuickAccessId): void {
@@ -514,18 +579,8 @@ export class Home {
     }
 
     event.preventDefault();
-    this.selectQuickAccess(this.quickAccesses[nextIndex].id, false);
+    this.selectQuickAccess(this.quickAccesses[nextIndex].id);
     this.quickAccessTabs?.get(nextIndex)?.nativeElement.focus();
-  }
-
-  showCardInfo(summary: string, detail: string): void {
-    this.messageService.clear();
-    this.messageService.add({
-      severity: "info",
-      summary,
-      detail,
-      life: 5000,
-    });
   }
 
   resetUserData(): void {
@@ -662,6 +717,8 @@ export class Home {
         const rejectedRows = meta.rejectedRows ?? [];
         const detail = `${data.length} estaciones procesadas: ${meta.created} nuevas, ${meta.updated} actualizadas${meta.rejected ? ` y ${meta.rejected} rechazadas` : ""}.`;
         this.stationPageCache.clear();
+        this.stationCatalog = null;
+        if (this.searchingStations) this.loadStationCatalog();
         // La importación puede crear personas y reasignar jefaturas.
         this.catalogApi.invalidarJefaturas();
         this.loadStations(1, true);
@@ -750,8 +807,12 @@ export class Home {
           };
 
     this.stations = this.stations.map(replace);
+    this.stationCatalog = this.stationCatalog?.map(replace) ?? null;
+    this.stationSearchResults = this.stationSearchResults.map(replace);
     this.stationPageCache.forEach((rows, page) => this.stationPageCache.set(page, rows.map(replace)));
-    this.stationDetail = this.stations.find((station) => station.stationId === updated.id) ?? this.stationDetail;
+    this.stationDetail =
+      [...this.stations, ...this.stationSearchResults].find((station) => station.stationId === updated.id)
+      ?? this.stationDetail;
     this.changeDetector.markForCheck();
   }
 

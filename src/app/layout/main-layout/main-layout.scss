@@ -31,9 +31,4 @@
   background: var(--app-canvas);
 }
 
-@media (min-width: 1280px) {
-  .page-content:has(app-home) {
-    padding-top: 18px;
-  }
-}
 

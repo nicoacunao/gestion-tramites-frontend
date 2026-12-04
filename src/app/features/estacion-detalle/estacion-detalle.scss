@@ -30,42 +30,12 @@
   color: var(--detail-ink);
 }
 
-.detail-loading-layer {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 12px;
-  padding: 24px;
-  background: rgb(238 242 245 / 94%);
-  color: var(--detail-ink);
-  text-align: center;
-  backdrop-filter: blur(2px);
-
-  :host ::ng-deep .p-progressspinner {
-    width: 44px !important;
-    height: 44px !important;
-    margin: 0;
-  }
-
-  strong,
-  p {
-    display: block;
-    margin: 0;
-  }
-
-  strong {
-    font-size: 16px;
-  }
-
-  p {
-    margin-top: 4px;
-    color: var(--detail-muted);
-    font-size: 13px;
-  }
+.detail-refreshing {
+  display: grid;
+  gap: 6px;
+  padding: 0 16px;
+  color: var(--app-text-muted);
+  font-size: var(--app-fs-xs);
 }
 
 .general-card {

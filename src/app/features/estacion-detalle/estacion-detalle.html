@@ -19,18 +19,12 @@
     </h2>
   </ng-template>
 
+  <!-- Los datos del listado se muestran de inmediato; mientras llega el detalle
+       completo, una barra delgada avisa que se están actualizando. -->
   @if (cargando) {
-  <div class="detail-loading-layer" role="status" aria-live="polite">
-    <p-progressspinner
-      strokeWidth="5"
-      fill="transparent"
-      animationDuration="1s"
-      ariaLabel="Cargando detalle de la estación"
-    />
-    <div>
-      <strong>Cargando detalle</strong>
-      <p>Estamos obteniendo la información de la estación.</p>
-    </div>
+  <div class="detail-refreshing" role="status">
+    <p-progressbar mode="indeterminate" [style]="{ height: '3px' }" />
+    <span>Actualizando los datos de la estación…</span>
   </div>
   }
 
@@ -162,7 +156,7 @@
             name="estacionEstado"
             [(ngModel)]="edicion.estado"
             [options]="opcionesEstado"
-            [disabled]="guardando"
+            [disabled]="guardando || cargando"
             appendTo="body"
             styleClass="general-edit-control"
           />
@@ -180,7 +174,7 @@
             filterBy="nombre"
             [showClear]="true"
             [loading]="cargandoJefaturas"
-            [disabled]="guardando"
+            [disabled]="guardando || cargando"
             placeholder="Sin asignar"
             emptyMessage="No hay jefes de zona disponibles"
             emptyFilterMessage="Sin coincidencias"
@@ -201,7 +195,7 @@
             filterBy="nombre"
             [showClear]="true"
             [loading]="cargandoJefaturas"
-            [disabled]="guardando"
+            [disabled]="guardando || cargando"
             placeholder="Sin asignar"
             emptyMessage="No hay jefes comerciales disponibles"
             emptyFilterMessage="Sin coincidencias"
