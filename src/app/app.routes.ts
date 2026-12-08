@@ -34,6 +34,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "mapa",
+        title: "Mapa | Gestión de Trámites",
+        loadComponent: () => import("./features/mapa/mapa").then((m) => m.Mapa),
+      },
+      {
         path: "home",
         title: "Inicio | Gestión de Trámites",
         loadComponent: () => import("./features/home/home").then((m) => m.Home),

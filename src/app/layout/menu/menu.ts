@@ -27,6 +27,11 @@ export class MenuComponent {
       routerLink: "/todas-las-gestiones",
     },
     {
+      id: "mapa",
+      label: "Mapa",
+      routerLink: "/mapa",
+    },
+    {
       id: "ingreso-proyecto",
       label: "Ingreso proyecto",
       routerLink: "/tramites/nuevo",
@@ -45,6 +50,8 @@ export class MenuComponent {
         return rutaActual === "/escritorio";
       case "todas-las-gestiones":
         return rutaActual === "/todas-las-gestiones";
+      case "mapa":
+        return rutaActual === "/mapa";
       case "ingreso-proyecto":
         return rutaActual === "/tramites/nuevo";
       default:

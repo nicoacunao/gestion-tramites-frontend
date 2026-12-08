@@ -1,0 +1,246 @@
+<section class="mapa-page" aria-labelledby="mapa-titulo">
+  <app-breadcrumbs [items]="breadcrumbs" />
+
+  <header class="mapa-encabezado">
+    <div>
+      <h1 id="mapa-titulo">Mapa de gestiones</h1>
+      <p class="mapa-bajada">
+        Dónde están las estaciones y en qué situación van sus gestiones. Cada pin es una comuna.
+      </p>
+    </div>
+
+    <label class="mapa-estado">
+      <span>Estado de la gestión</span>
+      <select [value]="estado() ?? ''" (change)="cambiarEstado($any($event.target).value)">
+        <option value="">Todos los estados</option>
+        @for (opcion of estados; track opcion) {
+          <option [value]="opcion">{{ opcion }}</option>
+        }
+      </select>
+    </label>
+  </header>
+
+  @if (error()) {
+    <div class="mapa-error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="mapa-boton" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else {
+    <div class="mapa-cuerpo">
+      <aside class="mapa-listado" aria-labelledby="mapa-listado-titulo">
+        <div class="mapa-listado__cabecera">
+          <h2 id="mapa-listado-titulo">
+            @if (consulta().trim()) {
+              Resultados
+            } @else {
+              En esta vista
+            }
+          </h2>
+          <p class="mapa-listado__total" aria-live="polite">
+            @if (cargando()) {
+              Cargando…
+            } @else {
+              {{ listado().length }} {{ listado().length === 1 ? "comuna" : "comunas" }},
+              {{ estacionesEnListado() }} {{ estacionesEnListado() === 1 ? "estación" : "estaciones" }}
+            }
+          </p>
+          <input
+            type="search"
+            class="mapa-busqueda"
+            placeholder="Buscar comuna o estación"
+            aria-label="Buscar comuna o estación"
+            [value]="consulta()"
+            (input)="consulta.set($any($event.target).value)"
+          />
+        </div>
+
+        <ul class="mapa-listado__lista">
+          @for (punto of listado(); track punto.codigo) {
+            <li>
+              <button
+                type="button"
+                class="mapa-fila"
+                [class.mapa-fila--activa]="punto.codigo === seleccion()"
+                [attr.aria-pressed]="punto.codigo === seleccion()"
+                (click)="seleccionarDesdeListado(punto)"
+                (mouseenter)="resaltado.set(punto.codigo)"
+                (mouseleave)="resaltado.set(null)"
+                (focus)="resaltado.set(punto.codigo)"
+                (blur)="resaltado.set(null)"
+              >
+                <span
+                  class="mapa-marca"
+                  [class.mapa-marca--hueca]="punto.categoria === 'sin-gestiones'"
+                  [style.--marca]="etiquetaCategoria(punto.categoria).color"
+                  aria-hidden="true"
+                ></span>
+                <span class="mapa-fila__texto">
+                  <span class="mapa-fila__nombre">{{ punto.nombre }}</span>
+                  <span class="mapa-fila__detalle">{{ resumenPunto(punto) }}</span>
+                </span>
+                <span class="mapa-fila__region">{{ punto.region }}</span>
+              </button>
+            </li>
+          } @empty {
+            @if (!cargando()) {
+              <li class="mapa-vacio">
+                @if (consulta().trim()) {
+                  <p>Ninguna comuna o estación coincide con "{{ consulta().trim() }}".</p>
+                } @else if (hayFiltros()) {
+                  <p>Ninguna estación coincide con estos filtros en esta vista.</p>
+                  <button type="button" class="mapa-boton mapa-boton--secundario" (click)="limpiarFiltros()">
+                    Limpiar filtros
+                  </button>
+                } @else {
+                  <p>No hay estaciones en esta parte del mapa. Aléjate o arrastra el mapa para ver otras comunas.</p>
+                }
+              </li>
+            }
+          }
+        </ul>
+
+        @if (resultado().sinUbicar.length) {
+          <details class="mapa-sin-ubicar">
+            <summary>
+              {{ resultado().sinUbicar.length }}
+              {{ resultado().sinUbicar.length === 1 ? "estación no aparece" : "estaciones no aparecen" }}
+              en el mapa
+            </summary>
+            <p>Su comuna no coincide con ninguna comuna de Chile. Corrígela en la ficha de la estación.</p>
+            <ul>
+              @for (estacion of resultado().sinUbicar; track estacion.id) {
+                <li>{{ estacion.nombre }} <span>(comuna: {{ estacion.comuna || "sin comuna" }})</span></li>
+              }
+            </ul>
+          </details>
+        }
+      </aside>
+
+      <div class="mapa-zona">
+        @if (errorMapa()) {
+          <div class="mapa-error mapa-error--flotante" role="alert">
+            <p>No fue posible cargar el mapa base. Revisa tu conexión y recarga la página.</p>
+          </div>
+        }
+
+        <app-mapa-lienzo
+          [datos]="datosMapa()"
+          [seleccion]="seleccion()"
+          [resaltado]="resaltado()"
+          [enfoque]="enfoque()"
+          [reducirMovimiento]="reducirMovimiento"
+          (seleccionar)="seleccionarDesdeMapa($event)"
+          (limitesCambio)="actualizarLimites($event)"
+          (error)="errorMapa.set($event)"
+        />
+
+        @if (cargando()) {
+          <div class="mapa-cargando" role="status">Cargando estaciones y gestiones…</div>
+        }
+
+        @if (puntoSeleccionado(); as punto) {
+          <article class="mapa-ficha" aria-labelledby="mapa-ficha-titulo">
+            <header class="mapa-ficha__cabecera">
+              <div>
+                <h2 id="mapa-ficha-titulo">{{ punto.nombre }}</h2>
+                <p>Región de {{ punto.region }}</p>
+              </div>
+              <button type="button" class="mapa-ficha__cerrar" aria-label="Cerrar ficha de la comuna" (click)="cerrarFicha()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            </header>
+
+            <ul class="mapa-ficha__estaciones">
+              @for (estacion of punto.estaciones; track estacion.id) {
+                <li class="mapa-estacion">
+                  <div class="mapa-estacion__cabecera">
+                    <span
+                      class="mapa-marca"
+                      [class.mapa-marca--hueca]="estacion.categoria === 'sin-gestiones'"
+                      [style.--marca]="etiquetaCategoria(estacion.categoria).color"
+                      aria-hidden="true"
+                    ></span>
+                    <div>
+                      <h3>{{ estacion.nombre }}</h3>
+                      <p>
+                        {{ estacion.direccion || "Sin dirección registrada" }}
+                        <span class="mapa-estacion__id">Estación {{ estacion.id }}</span>
+                      </p>
+                      @if (estacion.jefeZona) {
+                        <p>Jefe de zona: {{ estacion.jefeZona }}</p>
+                      }
+                    </div>
+                  </div>
+
+                  @if (estacion.gestiones.length) {
+                    <ul class="mapa-gestiones">
+                      @for (gestion of estacion.gestiones.slice(0, gestionesPorEstacion); track gestion.id) {
+                        <li>
+                          <a [routerLink]="['/todas-las-gestiones']" [queryParams]="{ detalle: gestion.id }">
+                            <span class="mapa-gestiones__codigo">{{ gestion.codigo }}</span>
+                            <span class="mapa-gestiones__estado">{{ gestion.estado }}</span>
+                            @if (!gestion.cerrada) {
+                              <span class="mapa-semaforo" [attr.data-semaforo]="gestion.semaforo">
+                                {{ gestion.semaforoEtiqueta }}
+                              </span>
+                            }
+                          </a>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="mapa-estacion__vacia">Sin gestiones registradas.</p>
+                  }
+
+                  <a
+                    class="mapa-estacion__enlace"
+                    [routerLink]="['/todas-las-gestiones']"
+                    [queryParams]="{ estacion: estacion.id }"
+                  >
+                    @if (estacion.gestiones.length > gestionesPorEstacion) {
+                      Ver las {{ estacion.gestiones.length }} gestiones
+                    } @else {
+                      Ver gestiones de la estación
+                    }
+                  </a>
+                </li>
+              }
+            </ul>
+          </article>
+        }
+
+        <section class="mapa-leyenda" aria-labelledby="mapa-leyenda-titulo">
+          <h2 id="mapa-leyenda-titulo">Mostrar en el mapa</h2>
+          <ul>
+            @for (categoria of categorias; track categoria.id) {
+              <li>
+                <button
+                  type="button"
+                  class="mapa-leyenda__opcion"
+                  [class.mapa-leyenda__opcion--oculta]="!estaVisible(categoria.id)"
+                  [attr.aria-pressed]="estaVisible(categoria.id)"
+                  aria-describedby="mapa-leyenda-ayuda"
+                  (click)="alternarCategoria(categoria.id)"
+                  (dblclick)="aislarCategoria(categoria.id)"
+                >
+                  <span
+                    class="mapa-marca"
+                    [class.mapa-marca--hueca]="categoria.id === 'sin-gestiones'"
+                    [style.--marca]="categoria.color"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="mapa-leyenda__etiqueta">{{ categoria.etiqueta }}</span>
+                  <span class="mapa-leyenda__conteo">{{ resultado().conteos[categoria.id] }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+          <p class="mapa-leyenda__nota">
+            <span id="mapa-leyenda-ayuda">Clic para ocultar, doble clic para ver solo esa.</span>
+            Cada comuna toma el color de su estación más urgente y se ubica en su centro.
+          </p>
+        </section>
+      </div>
+    </div>
+  }
+</section>
